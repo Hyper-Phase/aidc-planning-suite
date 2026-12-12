@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c1822"><title>AI Data Center Planner</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1520;--panel:#122330;--line:#2a4050;--text:#eaf3f7;--muted:#a2b8c6;--accent:#74e4c6;--warn:#f6cd89;--error:#ffadb2}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#1b3a44 0,transparent 45%),var(--bg);color:var(--text);font:14px/1.6 system-ui,sans-serif}main{max-width:1480px;margin:auto;padding:30px 26px 70px}.heading,.actions,.resulthead,.tabs,.reportactions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.subtitle{margin:0 0 10px;font-size:clamp(22px,2.4vw,32px);font-weight:500;line-height:1.22;letter-spacing:-.025em;color:#a4e7d7;text-wrap:balance}
+.subtitle{margin:10px 0 0;font-size:clamp(22px,2.4vw,32px);font-weight:500;line-height:1.22;letter-spacing:-.025em;color:#a4e7d7;text-wrap:balance}
 .brand{display:flex;align-items:center;font-size:clamp(26px,2.85vw,38px);font-weight:700;line-height:1.15;letter-spacing:-.035em;margin:0}
 .brand span,.heading h2,.resulthead h2{white-space:nowrap}
 .mark{flex:none;display:block;margin-right:12px}
@@ -12,6 +12,9 @@ h3{font-size:15px}
 .muted,.help{color:var(--muted)}
 .help{font-size:13px;margin:8px 0}
 header{margin-bottom:24px}
+header .heading{align-items:flex-start}
+header .heading > div{flex:1 1 610px}
+#connection{margin-top:8px}
 .intro{max-width:790px;margin:14px 0 0;color:#b4cbd4;font-size:16px;line-height:1.55;text-wrap:pretty}
 :focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .layout{display:grid;grid-template-columns:minmax(320px,.8fr) minmax(0,1.65fr);gap:22px;align-items:start}.card{min-width:0;background:#11232eea;border:1px solid var(--line);border-radius:16px;padding:22px}.section{border-top:1px solid var(--line);margin-top:22px;padding-top:20px}label{display:block;font-size:12px;color:#d6e5ee;margin:14px 0 6px}input,select,textarea{width:100%;min-width:0;border:1px solid #395466;background:#091923;color:var(--text);border-radius:9px;padding:11px;font:inherit}textarea{resize:vertical;min-height:156px}input:focus,select:focus,textarea:focus{outline:2px solid #74e4c680;outline-offset:2px}button{cursor:pointer;font:inherit;border:1px solid #456173;border-radius:9px;padding:9px 13px;background:#1a3445;color:var(--text)}button.primary{background:var(--accent);color:#09231e;border-color:var(--accent);font-weight:750}button.quiet{background:transparent;font-size:12px}button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:wait}.actions{justify-content:flex-start;margin-top:16px}.badge{display:inline-block;border:1px solid #396052;padding:4px 9px;border-radius:30px;color:var(--accent);font-size:11px;overflow-wrap:anywhere}.badge.warn{color:var(--warn);border-color:#80663f}.badge.error{color:var(--error);border-color:#7d4b50}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.statusbox{margin:18px 0 0;padding:12px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}.error{color:var(--error)}.statusbox:empty{display:none}.stages{padding:0;margin:14px 0 0;list-style:none;counter-reset:stage}
@@ -32,18 +35,20 @@ header{margin-bottom:24px}
 iframe{height:850px}}
 </style></head><body><main>
 <header>
-  <p class="subtitle">From site requirements <span>to a tested design</span></p>
   <div class="heading">
-    <h1 class="brand">
-      <svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
-        <path fill="#8cf1d4" d="M24 1 46 12 24 23 2 12Z"/>
-        <path fill="#0e3942" d="m13 12 11-5.5 3.5 1.75-11 5.5Zm7 3.5L31 10l3.5 1.75-11 5.5Z"/>
-        <path fill="#59d7b8" d="m2 15.5 20.5 10.25v9L2 24.5Zm0 12.25L22.5 38v9L2 36.75Z"/>
-        <path fill="#2c9f9a" d="M46 15.5 25.5 25.75v9L46 24.5Zm0 12.25L25.5 38v9L46 36.75Z"/>
-        <path fill="#10303a" d="m6 21 3 1.5v3L6 24Zm0 12.25 3 1.5v3l-3-1.5Z"/>
-      </svg>
-      <span>AI Data Center Planner</span>
-    </h1>
+    <div>
+      <h1 class="brand">
+        <svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+          <path fill="#8cf1d4" d="M24 1 46 12 24 23 2 12Z"/>
+          <path fill="#0e3942" d="m13 12 11-5.5 3.5 1.75-11 5.5Zm7 3.5L31 10l3.5 1.75-11 5.5Z"/>
+          <path fill="#59d7b8" d="m2 15.5 20.5 10.25v9L2 24.5Zm0 12.25L22.5 38v9L2 36.75Z"/>
+          <path fill="#2c9f9a" d="M46 15.5 25.5 25.75v9L46 24.5Zm0 12.25L25.5 38v9L46 36.75Z"/>
+          <path fill="#10303a" d="m6 21 3 1.5v3L6 24Zm0 12.25 3 1.5v3l-3-1.5Z"/>
+        </svg>
+        <span>AI Data Center Planner</span>
+      </h1>
+      <p class="subtitle">From site requirements <span>to a tested design</span></p>
+    </div>
     <span id="connection" class="badge" role="status">Checking service…</span>
   </div>
   <p class="intro">Enter your GPU count, workload mix and site limits. The planner sizes power and cooling systems, then tests the design against simulated demand peaks, extreme weather, grid outages and equipment failures.</p>

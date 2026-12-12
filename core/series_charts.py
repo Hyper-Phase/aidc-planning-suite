@@ -28,10 +28,6 @@ LABELS = {
 
 CHART_CSS = """
 .series{font-variant-numeric:tabular-nums;margin:24px 0}
-.series details{border-top:1px solid #d6e2e2}
-.series summary{cursor:pointer;padding:14px 0;color:#125f56;font-weight:650}
-.series summary:hover{text-decoration:underline}
-.series summary span{float:right;font-weight:400;font-size:13px;color:#475d68}
 .series p{margin:0 0 12px}
 .series .key{display:flex;gap:8px 22px;flex-wrap:wrap;font-size:13px;margin-bottom:14px}
 .key i:before{content:"";display:inline-block;width:30px;vertical-align:middle;margin-right:7px}
@@ -47,9 +43,8 @@ CHART_CSS = """
 .plots .joint{stroke:#137866;stroke-width:3}
 .plots .limit{stroke:#a54738;stroke-dasharray:2 4;stroke-width:1.6}
 .plots h4{margin:0 0 12px}
-@media(max-width:600px){main{padding:12px 6px}header,section{padding:14px}.series summary span{float:none;display:block}}
-@media print{.series details::details-content{content-visibility:visible;display:block}
-.series summary,.plots h4{break-after:avoid}.plots{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){main{padding:12px 6px}header,section{padding:14px}}
+@media print{.plots h4{break-after:avoid}.plots{grid-template-columns:1fr 1fr}}
 """
 
 

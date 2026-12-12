@@ -159,6 +159,10 @@ class PlanningAPI(unittest.TestCase):
         self.assertIn('Stage 5', report['html'])
         self.assertNotIn('v4', report['html'].lower())
         self.assertIn('Hourly operating plan', report['html'])
+        html = report['html']
+        self.assertEqual(html.count('<details class="report-table"'), html.count('<table '))
+        self.assertIn('<details class="report-table" open><summary>Equipment capacities', html)
+        self.assertIn('<details class="report-table"><summary>Hourly dispatch', html)
         series = report['evaluation']['time_series']
         self.assertEqual(len(series['stress']), 7)
         self.assertEqual(len(series['faults']), 8)

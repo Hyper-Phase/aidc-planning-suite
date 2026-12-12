@@ -70,6 +70,8 @@ class PlanningAPI(unittest.TestCase):
         self.assertEqual(request.full_url, 'https://openrouter.ai/api/v1/chat/completions')
         self.assertEqual(request.get_header('Authorization'), 'Bearer test-key')
         self.assertEqual(json.loads(request.data)['model'], 'deepseek/deepseek-v4.1-flash')
+        self.assertEqual(json.loads(request.data)['reasoning'], {'effort': 'none'})
+        self.assertEqual(json.loads(request.data)['response_format'], {'type': 'json_object'})
         self.assertEqual(result['raw'], '{"facts": []}')
 
     def test_forbidden_error_preserves_provider_reason_and_redacts_key(self):

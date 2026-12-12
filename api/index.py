@@ -135,11 +135,18 @@ class _RequestAgent:
         self.api_key, self.model = api_key, model
 
     def complete(self, system, user):
+        payload = {
+            "model": self.model,
+            "temperature": 0,
+            "messages": [{"role": "system", "content": system},
+                         {"role": "user", "content": user}],
+        }
+        if self.model == "deepseek/deepseek-v4.1-flash":
+            payload["reasoning"] = {"effort": "none"}
+            payload["response_format"] = {"type": "json_object"}
         request = Request(
             "https://openrouter.ai/api/v1/chat/completions",
-            data=json.dumps({"model": self.model, "temperature": 0,
-                             "messages": [{"role": "system", "content": system},
-                                          {"role": "user", "content": user}]}).encode("utf-8"),
+            data=json.dumps(payload).encode("utf-8"),
             headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
             method="POST")
         try:

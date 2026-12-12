@@ -53,7 +53,8 @@ def stress_cases(boundary, facts, features):
     return cases
 
 
-def evaluate_fixed(boundary, features, fixed_capacities, cases, backend="scipy", variant="v3.6"):
+def evaluate_fixed(boundary, features, fixed_capacities, cases, backend="scipy", variant="v3.6",
+                   *, dispatches=None):
     """Compare frozen investments and a new design on each identical stress day."""
     rows = []
     for case in cases:
@@ -80,6 +81,8 @@ def evaluate_fixed(boundary, features, fixed_capacities, cases, backend="scipy",
                                    delay_gpu_hour_hours=redesign[0]["metrics"]["delay"],
                                    minimum_grid_headroom_kw=redesign[0]["metrics"]["minimum_grid_headroom_kw"])
         if result["verified_feasible"]:
+            if dispatches is not None:
+                dispatches[case["name"]] = hourly
             metrics = result["metrics"]
             row.update(annual_cost_usd=result["annual_cost_usd"],
                        green_fraction=metrics["green_fraction_delivered"],

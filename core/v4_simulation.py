@@ -125,7 +125,7 @@ def replan(boundary, facts, features, old_pack, backend="scipy", variant="v3.6")
 
 
 def evaluate(version, boundary, facts, features, base_pack, backend="scipy",
-             model_variant="v3.6"):
+             model_variant="v3.6", *, include_series=False):
     base = base_pack[0]
     baseline = {"annual_cost_usd": base["annual_cost_usd"],
                 "brown_kwh": base["metrics"]["brown"],
@@ -138,8 +138,9 @@ def evaluate(version, boundary, facts, features, base_pack, backend="scipy",
               "baseline_capacities": base["capacities"]}
     if version >= "v4.2":
         cases = stress_cases(boundary, facts, features)
+        dispatches = {} if include_series else None
         result["stress"] = evaluate_fixed(boundary, features, base_pack[0]["capacities"],
-                                          cases, backend, model_variant)
+                                          cases, backend, model_variant, dispatches=dispatches)
         result["stress_joint_redesign"], joint_pack = joint_redesign(
             boundary, features, cases, backend, model_variant)
     if version >= "v4.3":
@@ -163,10 +164,19 @@ def evaluate(version, boundary, facts, features, base_pack, backend="scipy",
             "precharged_replay_audit_passed": precharged["audit_passed"],
             "scope": "counterfactual initial SOC; installed battery power and usable energy remain fixed"}
     if version >= "v4.4":
-        negotiated = bargain(boundary, build_scenarios(boundary, facts, model_variant, features),
+        normal = build_scenarios(boundary, facts, model_variant, features)
+        negotiated = bargain(boundary, normal,
                              features, base_pack, backend,
                              result["stress_joint_redesign"].get("capacities"), model_variant)
         result["bargaining"] = {k: v for k, v in negotiated.items() if k != "candidate_packs"}
+        if include_series:
+            from time_series import collect_series
+
+            joint_normal = next((pack for row, pack in zip(negotiated["candidates"], negotiated["candidate_packs"])
+                                 if row["solver_objective"] == "stress_joint_design_on_base_scenarios"), None)
+            result["time_series"] = collect_series(
+                boundary, features, normal, cases, base_pack, joint_normal, result,
+                dispatches, backend, model_variant)
     if version >= "v4.5":
         result["replanning"] = replan(boundary, facts, features, base_pack,
                                      backend, model_variant)

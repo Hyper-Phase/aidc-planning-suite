@@ -157,6 +157,30 @@ class PlanningAPI(unittest.TestCase):
         self.assertIn('Stage 5', report['html'])
         self.assertNotIn('v4', report['html'].lower())
         self.assertIn('Hourly operating plan', report['html'])
+        series = report['evaluation']['time_series']
+        self.assertEqual(len(series['stress']), 7)
+        self.assertEqual(len(series['faults']), 8)
+        self.assertIn('id="stress-series"', report['html'])
+        self.assertIn('id="faults-series"', report['html'])
+        self.assertIn('<svg role="img"', report['html'])
+        self.assertIn('Elapsed time (s)', report['html'])
+        self.assertNotIn('<script', report['html'])
+        for row in report['evaluation']['stress']:
+            if row['verified']:
+                original = series['stress'][row['name']]['original']
+                self.assertEqual(len(original['grid_kw']), 24)
+                self.assertEqual(len(original['temperature_c']), 25)
+        for row in report['evaluation']['faults']:
+            event = row['event']
+            curves = series['faults'][event['name']]
+            if row['status'] == 'not_applicable':
+                self.assertNotIn('original', curves)
+                continue
+            original = curves['original']
+            self.assertEqual(len(original['load_kw']), event['duration_min'])
+            self.assertAlmostEqual(sum(original['unserved_kw']) / 60, row['unserved_kwh'])
+            self.assertAlmostEqual(original['energy_kwh'][0], row['initial_soc_kwh'])
+            self.assertAlmostEqual(original['energy_kwh'][-1], row['battery_soc_end_kwh'])
         self.assertIn('Equipment in each candidate', report['html'])
         self.assertIn('Conservation audit', report['html'])
         self.assertIn('not_applicable', report['html'])

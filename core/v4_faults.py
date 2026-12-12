@@ -28,7 +28,8 @@ def event_catalog():
     ]
 
 
-def replay(pack, event, power_features, scenario=None, initial_soc_kwh=None):
+def replay(pack, event, power_features, scenario=None, initial_soc_kwh=None, *,
+           return_trace=False):
     result, hourly, _jobs = pack
     if not result.get("verified_feasible"):
         raise ValueError("Fault replay requires an audited candidate")
@@ -59,6 +60,7 @@ def replay(pack, event, power_features, scenario=None, initial_soc_kwh=None):
     outage_minutes = 0
     min_margin = float("inf")
     max_balance_error = 0.
+    trace = [] if return_trace else None
     for minute in range(event["duration_min"]):
         row = rows[(event["start_hour"] + minute // 60) % 24]
         load = float(row.load)
@@ -103,6 +105,7 @@ def replay(pack, event, power_features, scenario=None, initial_soc_kwh=None):
         diesel_kwh += diesel_used / 60
         fuel -= diesel_used / 60 * .27
         soc -= battery_used / 60 / .95
+        minute_bridge_shortfall = 0.
         if remaining > 1e-6:
             outage_minutes += 1
         if grid_lost and minute == 0:
@@ -110,9 +113,19 @@ def replay(pack, event, power_features, scenario=None, initial_soc_kwh=None):
             ups_factor = event["factor"] if event["kind"] == "ups" else 1.
             ups_power = cap["ups_units"] * 500 * ups_factor
             bridge_shortfall = max(0., critical_kw - min(ups_power, ups_energy * 60)) / 60
+            minute_bridge_shortfall = bridge_shortfall
             ups_energy -= min(critical_kw, ups_power, ups_energy * 60) / 60
+        if trace is not None:
+            trace.append({
+                "minute": minute, "clock_hour": event["start_hour"] + minute / 60,
+                "load_kw": load, "served_kw": served, "unserved_kw": remaining,
+                "pv_available_kw": pv, "pv_kw": pv_used, "grid_limit_kw": grid_limit,
+                "grid_kw": grid_used, "battery_kw": battery_used,
+                "diesel_kw": diesel_used, "battery_soc_kwh": soc,
+                "ups_bridge_shortfall_kwh": minute_bridge_shortfall,
+            })
     passed = bool(max_balance_error < 1e-6 and soc >= floor - 1e-6 and fuel >= -1e-6)
-    return {"event": event, "scenario": scenario, "status": "simulated",
+    answer = {"event": event, "scenario": scenario, "status": "simulated",
             "initial_soc_kwh": start_soc,
             "initial_soc_mode": "assumed precharged" if initial_soc_kwh is not None else "baseline schedule",
             "battery_max_soc_kwh": .9 * cap["battery_kwh"],
@@ -127,6 +140,9 @@ def replay(pack, event, power_features, scenario=None, initial_soc_kwh=None):
             "diesel_kwh": diesel_kwh, "fuel_end_litres": fuel,
             "audit_balance_error_kw": max_balance_error, "audit_passed": passed,
             "scope": "minute bins with frozen hourly load/PV; no transient stability, control latency, or fault probability"}
+    if trace is not None:
+        answer["trace"] = trace
+    return answer
 
 
 def replay_catalog(pack, power_features, events=None):

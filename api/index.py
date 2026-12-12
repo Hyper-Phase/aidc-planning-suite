@@ -118,7 +118,7 @@ def _plan(data):
                          "details": context.get("preflight_issues", [])}
         try:
             study = evaluate("v4.5", model_result["boundary"], context["facts"], features,
-                             model_result["cost"], context["backend"])
+                             model_result["cost"], context["backend"], include_series=True)
         except Exception:
             return 500, {"error": "The baseline solved, but the stage evaluation did not complete. No complete validation report has been issued."}
         from web_report import build_report

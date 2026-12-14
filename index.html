@@ -74,20 +74,19 @@ iframe{height:850px}}
     <fieldset id="guide" hidden disabled aria-label="Requirement fields">
       <p class="help">Only temperature, solar data and additional requirements are optional. If you leave temperature or solar data blank, the planner will look for public estimates for your site.</p>
       <div id="guided" class="grid2"></div>
-      <label for="extra">Optional requirements (capital budget, a minimum renewable share or a maximum training delay)</label>
+      <label for="extra">Optional requirements (e.g., capital budget, a minimum renewable share or a maximum training delay)</label>
       <input id="extra" placeholder="Budget, renewable share or training delay">
     </fieldset>
     <div id="textPanel">
-    <p class="help" id="required-fields">Please specify at least the location, GPU count, training share, usable roof area, grid import limit, electricity price, backup duration, and UPS runtime.</p>
-    <textarea id="text" maxlength="12000" required aria-describedby="required-fields requirements-help" aria-label="Enter requirements by text" placeholder="Describe your site and workload here."></textarea>
+    <p class="help" id="required-fields">Please specify at least the location, GPU count, training share, usable roof area, grid import limit, electricity price, backup duration, and UPS runtime. Write in English and include units.</p>
+    <textarea id="text" maxlength="12000" required aria-describedby="required-fields" aria-label="Enter requirements by text" placeholder="Describe your site and workload here."></textarea>
     <div class="counter"><span id="count">0</span> / 12,000</div>
-    <p id="requirements-help" class="help">Write in English and include units. You can also set a capital budget, a minimum renewable share or a maximum training delay.</p>
     </div>
 <div id="accessField" hidden><label for="accessCode">Project access code</label><input id="accessCode" type="password" autocomplete="off"></div>
 <details id="personal"><summary>Use a personal API key</summary><label for="apiKey">OpenRouter API key (optional)</label><input id="apiKey" type="password" autocomplete="off" placeholder="Used only if the server has no configured key"><button class="quiet" id="toggle" type="button" aria-pressed="false">Show key</button><p class="help">Not saved to browser storage or included in reports. A configured server key takes precedence.</p></details>
 <div class="actions"><button class="primary" id="submit" type="submit">Optimize design</button></div><div id="message" class="statusbox" role="status" aria-live="polite"></div>
 </form><section id="clarify" class="section" hidden><h3>Complete your inputs</h3><p class="help">Fill in the missing values below, or edit your requirements to resolve conflicting requirements.</p><form id="clarificationForm"><div id="questions"></div><button class="primary" type="submit">Add details and retry</button></form></section>
-<p class="notice">For preliminary planning. Have a site engineer review equipment ratings and backup requirements.</p></aside>
+</aside>
 <section class="card" id="output">
   <div class="resulthead">
     <div><h2 id="outputTitle">Five planning stages</h2><div id="runinfo"></div></div>

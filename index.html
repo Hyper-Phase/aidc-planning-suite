@@ -25,7 +25,11 @@ header .heading > div{flex:1 1 610px}
 .stages li:last-child{padding-bottom:6px}
 #runinfo{color:var(--muted);font-size:13px}
 #runinfo:empty{display:none}
-#guide summary{color:var(--accent);font-size:14px}
+.mode{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;margin:0;padding:10px;border:1px solid #395466;border-radius:9px}
+.mode input{width:auto;margin:0;accent-color:var(--accent)}
+.mode:has(:checked){border-color:var(--accent);color:var(--accent);background:#173b42}
+.inputModes{gap:8px;margin:16px 0}
+#guide{min-width:0;padding:0;border:0;margin:0}
 .tabs{justify-content:flex-start;border-bottom:1px solid var(--line);padding-bottom:14px;margin:18px 0}.tabs button{background:transparent;border-color:transparent;font-size:12px}.tabs button[aria-selected=true]{background:#254656;border-color:#45697a;color:var(--accent)}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.metric{background:#0a1a24;border:1px solid var(--line);padding:14px;border-radius:10px;min-width:0}.metric strong{font-size:21px;display:block;overflow-wrap:anywhere}.metric span{color:var(--muted);font-size:11px}iframe{width:100%;height:1050px;background:#f3f6f8;border:0;border-radius:8px}.scroll{overflow:auto}table{border-collapse:collapse;font-size:12px;width:100%;min-width:450px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:500}td{overflow-wrap:anywhere}details{margin-top:15px}summary{cursor:pointer;color:var(--muted);font-size:12px}li{margin-bottom:7px}.callout{border-left:3px solid var(--warn);padding:8px 14px;background:#f6cd8908}.reportactions{justify-content:flex-start;margin-top:18px}.notice{font-size:11px;color:var(--muted);margin-top:16px}footer{text-align:center;color:var(--muted);font-size:11px;margin-top:30px}[hidden]{display:none!important}.counter{text-align:right;font-size:11px;color:var(--muted)}@media(max-width:1050px){.layout{display:block}#output{margin-top:22px}.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:540px){main{padding:20px 12px}.card{padding:16px}.metrics{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.resulthead{align-items:flex-start}
 .brand{font-size:clamp(22px,6.6vw,28px)}
 .subtitle{font-size:clamp(19px,5.5vw,24px)}
@@ -63,17 +67,22 @@ iframe{height:850px}}
     <label for="model">Language model</label>
     <select id="model"><option value="deepseek/deepseek-v4.1-flash">DeepSeek Flash</option><option value="openai/gpt-4o-mini">GPT-4o mini</option><option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku</option><option value="google/gemini-2.5-flash">Gemini 2.5 Flash</option></select>
     <p class="help">The model reads your requirements. A separate solver optimizes the design.</p>
-    <details id="guide">
-      <summary>Enter requirements by field</summary>
-      <p class="help">If you leave temperature or solar data blank, the planner will look for public estimates for your site.</p>
+    <div class="grid2 inputModes" role="radiogroup" aria-label="Requirement entry method">
+      <label class="mode"><input type="radio" name="method" value="field" aria-controls="guide">Enter requirements by field</label>
+      <label class="mode"><input type="radio" name="method" value="text" aria-controls="textPanel" checked>Enter requirements by text</label>
+    </div>
+    <fieldset id="guide" hidden disabled aria-label="Requirement fields">
+      <p class="help">Only temperature, solar data and additional requirements are optional. If you leave temperature or solar data blank, the planner will look for public estimates for your site.</p>
       <div id="guided" class="grid2"></div>
-      <button type="button" class="quiet" id="applyGuide">Replace text with these values</button>
-    </details>
-    <label for="text">Site and workload requirements</label>
+      <label for="extra">Additional requirements (optional)</label>
+      <input id="extra" placeholder="Budget, renewable share or training delay">
+    </fieldset>
+    <div id="textPanel">
     <p class="help" id="required-fields">Please specify at least the location, GPU count, training share, usable roof area, grid import limit, electricity price, backup duration, and UPS runtime.</p>
-    <textarea id="text" maxlength="12000" required aria-describedby="required-fields requirements-help" placeholder="Enter your requirements here or use the fields above."></textarea>
+    <textarea id="text" maxlength="12000" required aria-describedby="required-fields requirements-help" aria-label="Enter requirements by text" placeholder="Describe your site and workload here."></textarea>
     <div class="counter"><span id="count">0</span> / 12,000</div>
     <p id="requirements-help" class="help">Write in English and include units. You can also set a capital budget, a minimum renewable share or a maximum training delay.</p>
+    </div>
 <div id="accessField" hidden><label for="accessCode">Project access code</label><input id="accessCode" type="password" autocomplete="off"></div>
 <details id="personal"><summary>Use a personal API key</summary><label for="apiKey">OpenRouter API key (optional)</label><input id="apiKey" type="password" autocomplete="off" placeholder="Used only if the server has no configured key"><button class="quiet" id="toggle" type="button" aria-pressed="false">Show key</button><p class="help">Not saved to browser storage or included in reports. A configured server key takes precedence.</p></details>
 <div class="actions"><button class="primary" id="submit" type="submit">Optimize design</button></div><div id="message" class="statusbox" role="status" aria-live="polite"></div>
@@ -122,9 +131,30 @@ const example='Location: Phoenix, Arizona, USA; GPU count 256; usable roof area 
 function el(tag,text){let n=document.createElement(tag);if(text!==undefined)n.textContent=text??'—';return n}function name(s){return String(s).replaceAll('_',' ')}function num(v){return typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:2}):v??'—'}
 function table(headers,rows){const w=el('div');w.className='scroll';const t=el('table'),h=el('tr');headers.forEach(v=>h.append(el('th',v)));const th=el('thead');th.append(h);t.append(th);const b=el('tbody');rows.forEach(row=>{let tr=el('tr');row.forEach(v=>tr.append(el('td',num(v))));b.append(tr)});t.append(b);w.append(t);return w}
 function count(){$('#count').textContent=$('#text').value.length}$('#text').oninput=count;
-fields.forEach(f=>{const d=el('div'),l=el('label',f[1]),i=el('input');i.id='guide-'+f[0];i.placeholder=f[2];l.htmlFor=i.id;d.append(l,i);$('#guided').append(d)});
-$('#applyGuide').onclick=()=>{const parts=fields.filter(f=>$('#guide-'+f[0]).value.trim()).map(f=>f[3]+$('#guide-'+f[0]).value.trim()+f[4]);if(!parts.length)return;$('#text').value=parts.join('; ')+'; prioritize minimum annual cost.';count();$('#text').focus()};
-$('#example').onclick=()=>{$('#text').value=example;count();$('#text').focus()};$('#toggle').onclick=()=>{let i=$('#apiKey');i.type=i.type==='password'?'text':'password';$('#toggle').textContent=i.type==='text'?'Hide key':'Show key';$('#toggle').setAttribute('aria-pressed',String(i.type==='text'))};
+fields.forEach(f=>{const d=el('div'),l=el('label',f[1]),i=el('input');i.id='guide-'+f[0];i.placeholder=f[2];i.required=!['ambient_mean_c','pv_peak_cf'].includes(f[0]);i.pattern='.*\\S.*';l.htmlFor=i.id;d.append(l,i);$('#guided').append(d)});
+const byField=()=>form.elements.method.value==='field';
+function selectMethod(){
+  const field=byField();
+  $('#guide').hidden=$('#guide').disabled=!field;
+  $('#textPanel').hidden=$('#text').disabled=field;
+  $('#clarify').hidden=true;
+  if(!submit.disabled) $('#message').textContent='';
+}
+for(const radio of form.elements.method) radio.onchange=selectMethod;
+selectMethod();
+function requirements(){
+  if(!byField()) return $('#text').value.trim();
+  const parts=[];
+  for(const [key,,,prefix,suffix] of fields){
+    const value=$('#guide-'+key).value.trim();
+    if(value) parts.push(prefix+value+suffix);
+  }
+  const extra=$('#extra').value.trim();
+  if(extra) parts.push(extra);
+  parts.push('prioritize minimum annual cost.');
+  return parts.join('; ');
+}
+$('#example').onclick=()=>{form.elements.method.value='text';selectMethod();$('#text').value=example;count();$('#text').focus()};$('#toggle').onclick=()=>{let i=$('#apiKey');i.type=i.type==='password'?'text':'password';$('#toggle').textContent=i.type==='text'?'Hide key':'Show key';$('#toggle').setAttribute('aria-pressed',String(i.type==='text'))};
 fetch('/api/config').then(async r=>{if(!r.ok)throw Error();return r.json()}).then(c=>{const m=$('#model');m.replaceChildren(...c.models.map(v=>{const o=el('option',v.label);o.value=v.id;return o}));$('#connection').textContent=c.serverKeyConfigured?'Server API configured':'Personal API key needed';$('#connection').className='badge'+(c.serverKeyConfigured?'':' warn');$('#accessField').hidden=!c.accessCodeRequired;if(!c.serverKeyConfigured){$('#personal').open=true;$('#apiKey').placeholder='Enter your key, or ask the owner to configure the server'}}).catch(()=>{$('#connection').textContent='Service configuration unavailable';$('#connection').className='badge warn';$('#personal').open=true});
 function tab(id){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===id)));for(const k of ['overview','validation','report','compare'])$('#view-'+k).hidden=k!==id}document.querySelectorAll('[data-tab]').forEach(b=>{b.onclick=()=>tab(b.dataset.tab);b.onkeydown=e=>{if(!['ArrowRight','ArrowLeft'].includes(e.key))return;e.preventDefault();const buttons=[...document.querySelectorAll('[data-tab]')];buttons[(buttons.indexOf(b)+(e.key==='ArrowRight'?1:3))%4].focus()}});
 function render(data){runs.push(data);if(runs.length>2)runs.shift();const r=data.report,s=r.summary;$('#outputTitle').textContent='Design results';$('#results').hidden=false;$('#empty').hidden=true;$('#metrics').replaceChildren();[['Annual cost · USD/year',s.annual_cost_usd],['Investment · USD CAPEX',s.capex_usd],['Green electricity · %',(s.green_fraction||0)*100]].forEach(([label,value])=>{const m=el('div');m.className='metric';m.append(el('span',label),el('strong',num(value)));$('#metrics').append(m)});
@@ -146,7 +176,29 @@ profileLink('faults', 'Open fault replay profiles');
 val.append(el('p','The full report includes test conditions, cooling diagnostics, negotiation rounds, replanning, dispatch and the complete structured record.'));
 $('#runinfo').textContent=s.site+' · '+new Date(r.generated_utc).toLocaleString();$('#badge').textContent=r.validation.some(v=>v.status==='not_run')?'Evaluation incomplete':r.validation.some(v=>v.status!=='passed')?'Complete · findings to review':'All checks passed';$('#badge').className='badge'+(r.validation.some(v=>v.status!=='passed')?' warn':'');
 const compare=$('#view-compare');compare.replaceChildren(el('h3','Compare the latest two runs'));if(runs.length<2){compare.append(el('p','Edit your inputs and run the planner again to compare cost, equipment and service interruptions.'))}else{const a=runs[0].report.summary,b=s;compare.append(table(['Metric','Previous: '+a.site,'Latest: '+b.site,'Change'],[['Annual cost USD/year',a.annual_cost_usd,b.annual_cost_usd,b.annual_cost_usd-a.annual_cost_usd],['CAPEX USD',a.capex_usd,b.capex_usd,b.capex_usd-a.capex_usd],['Green share percentage points',(a.green_fraction||0)*100,(b.green_fraction||0)*100,((b.green_fraction||0)-(a.green_fraction||0))*100],...Object.keys(b.capacities).map(k=>[name(k),a.capacities[k],b.capacities[k],a.capacities[k]===undefined?'—':b.capacities[k]-a.capacities[k]])]));compare.append(el('p','Changed assumptions or locations can affect comparability. Review each report before drawing conclusions.'))}tab('overview')}
-$('#download').onclick=()=>{if(!blobUrl)return;let a=el('a');a.href=blobUrl;a.download='aidc-planning-report-'+new Date().toISOString().slice(0,10)+'.html';a.click()};$('#openReport').onclick=()=>{if(blobUrl)window.open(blobUrl,'_blank','noopener')};$('#revise').onclick=()=>{$('#text').focus();$('#text').scrollIntoView({behavior:'smooth',block:'center'})};
-$('#clarificationForm').onsubmit=e=>{e.preventDefault();const parts=[...$('#questions').querySelectorAll('input')].filter(i=>i.value.trim()).map(i=>{const f=fields.find(v=>v[0]===i.dataset.field);return f?f[3]+i.value.trim()+f[4]:i.dataset.field+': '+i.value.trim()});if(parts.length){const next=$('#text').value+'; '+parts.join('; ');if(next.length>12000){$('#message').textContent='The updated text exceeds 12,000 characters. Shorten it before retrying.';return}$('#text').value=next;count();form.requestSubmit()}else{$('#text').focus()}};
-form.onsubmit=async event=>{event.preventDefault();submit.disabled=true;$('#clarify').hidden=true;$('#output').setAttribute('aria-busy','true');$('#badge').textContent='Running';$('#badge').className='badge';const start=Date.now();const update=()=>{$('#message').className='statusbox';$('#message').textContent='Optimizing the design and running tests… '+Math.floor((Date.now()-start)/1000)+'s elapsed. This may take several minutes.'};update();clock=setInterval(update,1000);try{const res=await fetch('/api/plan',{method:'POST',signal:AbortSignal.timeout(300000),headers:{'Content-Type':'application/json'},body:JSON.stringify({text:$('#text').value,model:$('#model').value,apiKey:$('#apiKey').value,accessCode:$('#accessCode').value})});let data;try{data=await res.json()}catch{throw Error(res.status===504?'The server timed out. Shorten your input and try again.':'The server returned an unexpected response. Please retry.')}clearInterval(clock);if(!res.ok){$('#message').className='statusbox error';$('#message').textContent=(data.error||'Planning failed.')+' '+(data.details||[]).join(' · ');$('#badge').textContent=runs.length?'Previous results · update failed':'Needs review';$('#badge').className='badge warn';if(data.questions?.length){$('#questions').replaceChildren();data.questions.forEach(q=>{let l=el('label',q.label),i=el('input');i.id='clarify-'+q.field;i.dataset.field=q.field;l.htmlFor=i.id;const f=fields.find(v=>v[0]===q.field);if(f)i.placeholder=f[2];$('#questions').append(l,i)});$('#clarify').hidden=false}return}if(!data.report?.html)throw Error('The report was not returned. Please retry.');render(data);$('#message').textContent='Design ready. Review the stage results or download the full report.'}catch(e){clearInterval(clock);$('#message').className='statusbox error';$('#message').textContent=e.name==='TimeoutError'?'The request timed out. Your previous report is still available. Please retry.':e.message;$('#badge').textContent=runs.length?'Previous results · update failed':'Request failed';$('#badge').className='badge error'}finally{clearInterval(clock);submit.disabled=false;$('#output').setAttribute('aria-busy','false')}};
+$('#download').onclick=()=>{if(!blobUrl)return;let a=el('a');a.href=blobUrl;a.download='aidc-planning-report-'+new Date().toISOString().slice(0,10)+'.html';a.click()};$('#openReport').onclick=()=>{if(blobUrl)window.open(blobUrl,'_blank','noopener')};$('#revise').onclick=()=>{const target=byField()?$('#guide-location'):$('#text');target.focus();target.scrollIntoView({behavior:'smooth',block:'center'})};
+$('#clarificationForm').onsubmit=e=>{
+  e.preventDefault();
+  const target=byField()?$('#extra'):$('#text');
+  const additions=[];
+  for(const input of $('#questions').querySelectorAll('input')){
+    const value=input.value.trim();
+    if(!value) continue;
+    const key=input.dataset.field, f=fields.find(v=>v[0]===key);
+    if(byField() && f) $('#guide-'+key).value=value;
+    else additions.push(f?f[3]+value+f[4]:key+': '+value);
+  }
+  if(additions.length){
+    const next=[target.value,...additions].filter(Boolean).join('; ');
+    if(next.length>12000){$('#message').textContent='Shorten your requirements to 12,000 characters.';return}
+    target.value=next;
+    count();
+  }
+  form.requestSubmit();
+};
+form.onsubmit=async event=>{event.preventDefault();
+const text=requirements();
+if(!text || text.length>12000){$('#message').textContent='Enter requirements using 1 to 12,000 characters.';return}
+const fieldMode=byField();
+submit.disabled=true;$('#clarify').hidden=true;$('#output').setAttribute('aria-busy','true');$('#badge').textContent='Running';$('#badge').className='badge';const start=Date.now();const update=()=>{$('#message').className='statusbox';$('#message').textContent='Optimizing the design and running tests… '+Math.floor((Date.now()-start)/1000)+'s elapsed. This may take several minutes.'};update();clock=setInterval(update,1000);try{const res=await fetch('/api/plan',{method:'POST',signal:AbortSignal.timeout(300000),headers:{'Content-Type':'application/json'},body:JSON.stringify({text,model:$('#model').value,apiKey:$('#apiKey').value,accessCode:$('#accessCode').value})});let data;try{data=await res.json()}catch{throw Error(res.status===504?'The server timed out. Shorten your input and try again.':'The server returned an unexpected response. Please retry.')}clearInterval(clock);if(!res.ok){$('#message').className='statusbox error';$('#message').textContent=(data.error||'Planning failed.')+' '+(data.details||[]).join(' · ');$('#badge').textContent=runs.length?'Previous results · update failed':'Needs review';$('#badge').className='badge warn';if(fieldMode===byField() && data.questions?.length){$('#questions').replaceChildren();data.questions.forEach(q=>{let l=el('label',q.label),i=el('input');i.id='clarify-'+q.field;i.dataset.field=q.field;l.htmlFor=i.id;const f=fields.find(v=>v[0]===q.field);if(f)i.placeholder=f[2];$('#questions').append(l,i)});$('#clarify').hidden=false}return}if(!data.report?.html)throw Error('The report was not returned. Please retry.');render(data);$('#message').textContent='Design ready. Review the stage results or download the full report.'}catch(e){clearInterval(clock);$('#message').className='statusbox error';$('#message').textContent=e.name==='TimeoutError'?'The request timed out. Your previous report is still available. Please retry.':e.message;$('#badge').textContent=runs.length?'Previous results · update failed':'Request failed';$('#badge').className='badge error'}finally{clearInterval(clock);submit.disabled=false;$('#output').setAttribute('aria-busy','false')}};
 </script></body></html>

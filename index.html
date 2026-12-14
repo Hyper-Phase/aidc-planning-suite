@@ -67,12 +67,12 @@ iframe{height:850px}}
     <label for="model">Language model</label>
     <select id="model"><option value="deepseek/deepseek-v4.1-flash">DeepSeek Flash</option><option value="openai/gpt-4o-mini">GPT-4o mini</option><option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku</option><option value="google/gemini-2.5-flash">Gemini 2.5 Flash</option></select>
     <p class="help">The model reads your requirements. A separate solver optimizes the design.</p>
-    <div class="grid2 inputModes" role="radiogroup" aria-label="Requirement entry method">
+    <div class="grid2 inputModes" role="radiogroup" aria-describedby="estimate-help" aria-label="Requirement entry method">
       <label class="mode"><input type="radio" name="method" value="field" aria-controls="guide">Enter requirements by field</label>
       <label class="mode"><input type="radio" name="method" value="text" aria-controls="textPanel" checked>Enter requirements by text</label>
     </div>
+    <p class="help" id="estimate-help">If temperature or solar data is not provided, public estimates for your site will be used.</p>
     <fieldset id="guide" hidden disabled aria-label="Requirement fields">
-      <p class="help">Only temperature, solar data and additional requirements are optional. If you leave temperature or solar data blank, the planner will look for public estimates for your site.</p>
       <div id="guided" class="grid2"></div>
       <label for="extra">Optional requirements (e.g., capital budget, a minimum renewable share or a maximum training delay)</label>
       <input id="extra" placeholder="Budget, renewable share or training delay">

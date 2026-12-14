@@ -98,6 +98,19 @@ class PlanningAPI(unittest.TestCase):
         self.assertEqual(status, 401)
         self.assertNotIn('private-server-key', json.dumps(body))
 
+    def test_personal_key_bypasses_server_even_when_rejected(self):
+        with patch.object(api, '_server_key', side_effect=RuntimeError()) as server, patch.object(api, '_verify_key', return_value=False) as verify:
+            status, body = api._plan({**self.payload(), 'apiKey': '  test-key  '})
+        server.assert_not_called()
+        verify.assert_called_once_with('test-key')
+        self.assertEqual((status, body['keySource']), (401, 'personal'))
+        self.assertNotIn('test-key', json.dumps(body))
+
+    def test_blank_key_with_unreadable_server_file(self):
+        with patch.object(api, '_server_key', side_effect=RuntimeError()):
+            status, body = api._plan({**self.payload(), 'apiKey': '   '})
+        self.assertEqual((status, body['keySource']), (503, 'server'))
+
     def test_optional_project_access_code(self):
         with patch.dict(api.os.environ, {'PLANNER_ACCESS_CODE': 'project-code'}):
             self.assertEqual(api._plan(self.payload())[0], 401)

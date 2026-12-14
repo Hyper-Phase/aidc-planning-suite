@@ -9,7 +9,7 @@ An English design studio for data-center planning. The model interprets the site
 3. Redeploy after changing environment variables. The panel displays **Server API configured** when the deployed function can read a server key. Visitors then need no API key.
 4. Optionally configure `PLANNER_ACCESS_CODE` to restrict use of the shared server key. Visitors enter the project access code instead of an OpenRouter credential.
 
-If no server key is configured, the advanced personal-key input remains available for compatibility. The server key takes precedence. The panel does not save either key or the project access code to browser storage or reports. `/api/config` returns configuration flags and models, never credential values.
+A nonblank personal OpenRouter key takes priority for that request. Leave it blank to use the server key. If the server key fails, enter a personal key and retry. A rejected personal key never triggers a retry with the server key. The panel does not save either key or the project access code to browser storage or reports. `/api/config` returns configuration flags and models, never credential values.
 
 For hosts with a private secret mount, `OPENROUTER_API_KEY_FILE` may point to a UTF-8 text file containing only the key. `OPENROUTER_API_KEY` takes precedence over the file. Do not commit this file, place it in public/static assets, or bundle it with the application. On Vercel, encrypted environment variables are the supported default; uploading a key file into this repository is not required.
 

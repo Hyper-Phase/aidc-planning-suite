@@ -51,14 +51,24 @@ def _plan(data):
     access_code = os.environ.get("PLANNER_ACCESS_CODE", "")
     if access_code and not secrets.compare_digest(str(data.get("accessCode") or "").encode(), access_code.encode()):
         return 401, {"error": "Enter the project access code supplied by the site owner."}
+    personal_key = str(data.get("apiKey") or "").strip()
+
+    def key_error(status, reason):
+        source = "personal" if personal_key else "server"
+        action = ("Check your personal OpenRouter key or clear it to use the server key if available."
+                  if personal_key else "Enter a personal OpenRouter key and try again.")
+        return status, {"error": f"{reason} {action}", "keySource": source}
+
     try:
-        api_key = _server_key() or str(data.get("apiKey") or "").strip()
-    except RuntimeError as exc:
-        return 503, {"error": str(exc)}
+        api_key = personal_key or _server_key()
+    except RuntimeError:
+        return key_error(503, "The server API key is unavailable.")
+    if not api_key:
+        return key_error(400, "No server API key is configured.")
+    if len(api_key) > 500 or not api_key.isascii() or not api_key.isprintable():
+        return key_error(400, "Invalid API key format.")
     model = str(data.get("model") or MODELS[0]["id"])
     text = str(data.get("text") or "").strip()
-    if not api_key or len(api_key) > 500:
-        return 400, {"error": "No API key is configured. The site owner can set OPENROUTER_API_KEY in Vercel, or use the optional personal key field."}
     if model not in {item["id"] for item in MODELS}:
         return 400, {"error": "Choose a supported model."}
     if not text or len(text) > 12_000:
@@ -73,18 +83,21 @@ def _plan(data):
         from utils import REQUEST_AGENT
         try:
             if not _verify_key(api_key):
-                return 401, {"error": "OpenRouter rejected this API key."}
+                return key_error(401, "OpenRouter rejected the API key.")
         except HTTPError as exc:
             if exc.code in (401, 403):
-                return 401, {"error": "OpenRouter rejected this API key."}
+                return key_error(401, "OpenRouter rejected the API key.")
             return 502, {"error": "OpenRouter key verification is temporarily unavailable."}
         except (URLError, TimeoutError):
             return 502, {"error": "Could not reach OpenRouter. Please try again."}
-        token = REQUEST_AGENT.set(_RequestAgent(api_key, model))
+        agent = _RequestAgent(api_key, model)
+        token = REQUEST_AGENT.set(agent)
         try:
             context = complete_initial_information({"text": text, "backend": "scipy", "interactive": False})
         finally:
             REQUEST_AGENT.reset(token)
+        if agent.access_error:
+            return key_error(502, f"OpenRouter denied model access (HTTP {agent.access_error}). Check permissions and credits.")
         interpretation_error = (context.get("semantic_trace") or {}).get("extract_error")
         if interpretation_error:
             return 502, {"error": "OpenRouter could not interpret the site brief. Your input has not been checked yet.",
@@ -132,6 +145,7 @@ def _plan(data):
 class _RequestAgent:
     """Request-scoped OpenRouter caller; credentials never enter shared env state."""
     def __init__(self, api_key, model):
+        self.access_error = None
         self.api_key, self.model = api_key, model
 
     def complete(self, system, user):
@@ -153,6 +167,8 @@ class _RequestAgent:
             with urlopen(request, timeout=120) as response:
                 payload = json.load(response)
         except HTTPError as exc:
+            if exc.code in (401, 402, 403):
+                self.access_error = exc.code
             try:
                 error = json.loads(exc.read(8192)).get("error", {})
                 reason = error.get("message", "Request rejected") if isinstance(error, dict) else str(error)

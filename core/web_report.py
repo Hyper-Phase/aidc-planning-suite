@@ -84,7 +84,7 @@ def tradeoff_summary(bargaining):
     count = len(bargaining.get('candidates', []))
     settings = [bargaining[k] for k in ('equal_preferences', 'reliability_first') if bargaining.get(k)]
     first = settings[0] if settings else {}
-    return (f"{count} candidate{'s' if count != 1 else ''}; "
+    return (f"{count} verified candidate{'s' if count != 1 else ''}; "
             f"{len(first.get('preferences', {}))} evaluation criteria; "
             f"{len(settings)} preference settings; "
             f"{len(first.get('rounds', []))} negotiation rounds")

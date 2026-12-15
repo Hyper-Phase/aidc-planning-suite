@@ -31,7 +31,7 @@ WORDS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
 
 def _numbers(quote):
     out = [float(raw.replace(",", "")) for raw in
-           re.findall(r"(?<![\w.])-?\d+(?:,\d{3})*(?:\.\d+)?", quote)]
+           re.findall(r"(?<![\w.])-?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+)", quote)]
     out += [float(WORDS[word]) for word in re.findall(r"\b[a-z]+\b", quote.lower())
             if word in WORDS]
     return out

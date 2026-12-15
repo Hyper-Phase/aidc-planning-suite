@@ -17,9 +17,7 @@ sys.dont_write_bytecode = True
 
 MODELS = [
     {"id": "deepseek/deepseek-v4.1-flash", "label": "DeepSeek Flash"},
-    {"id": "openai/gpt-4o-mini", "label": "GPT-4o mini"},
-    {"id": "anthropic/claude-3.5-haiku", "label": "Claude 3.5 Haiku"},
-    {"id": "google/gemini-2.5-flash", "label": "Gemini 2.5 Flash"},
+    {"id": "openai/gpt-4o-mini", "label": "GPT-4o mini", "personalOnly": True},
 ]
 
 
@@ -68,9 +66,15 @@ def _plan(data):
     if len(api_key) > 500 or not api_key.isascii() or not api_key.isprintable():
         return key_error(400, "Invalid API key format.")
     model = str(data.get("model") or MODELS[0]["id"])
-    text = str(data.get("text") or "").strip()
-    if model not in {item["id"] for item in MODELS}:
+    text = data.get("text")
+    if not isinstance(text, str):
+        return 400, {"error": "Enter the requirements as text."}
+    text = text.strip()
+    selected = next((item for item in MODELS if item["id"] == model), None)
+    if selected is None:
         return 400, {"error": "Choose a supported model."}
+    if selected.get("personalOnly") and not personal_key:
+        return 400, {"error": "This model needs a personal OpenRouter key. Enter one or select DeepSeek Flash."}
     if not text or len(text) > 12_000:
         return 400, {"error": "Input text must be 1–12,000 characters."}
 
@@ -98,12 +102,17 @@ def _plan(data):
             REQUEST_AGENT.reset(token)
         if agent.access_error:
             return key_error(502, f"OpenRouter denied model access (HTTP {agent.access_error}). Check permissions and credits.")
-        interpretation_error = (context.get("semantic_trace") or {}).get("extract_error")
+        trace = context.get("semantic_trace") or {}
+        interpretation_error = trace.get("extract_error") or trace.get("review_error")
         if interpretation_error:
             return 502, {"error": "OpenRouter could not interpret the site brief. Your input has not been checked yet.",
                          "details": [str(interpretation_error).replace(api_key, "[redacted]")[:700]], "model": model}
         if context["missing"] or context.get("clarification_issues") or not context["research"].get("point"):
-            details = list(context["missing"])
+            missing = list(context["missing"])
+            if not context["research"].get("point"):
+                # Retry the public estimates once the location is known.
+                missing = [field for field in missing if field not in {"ambient_mean_c", "pv_peak_cf"}]
+            details = list(missing)
             details.extend(context.get("clarification_issues", {}).values())
             if not context["research"].get("point"):
                 details.append("A valid site location is required.")
@@ -111,7 +120,7 @@ def _plan(data):
                                for reason in context.get("research", {}).get("errors", [])
                                if str(reason).startswith("geocoding:"))
             from input_completion import INPUT_QUESTIONS
-            questions = [{"field": field, "label": INPUT_QUESTIONS.get(field, field)} for field in context["missing"]]
+            questions = [{"field": field, "label": INPUT_QUESTIONS.get(field, field)} for field in missing]
             if not context["research"].get("point"):
                 questions.append({"field": "location", "label": "Site location (city, region, country)"})
             return 422, {"error": "A few design inputs need your review.", "details": details,
@@ -135,7 +144,7 @@ def _plan(data):
         except Exception:
             return 500, {"error": "The baseline solved, but the stage evaluation did not complete. No complete validation report has been issued."}
         from web_report import build_report
-        report = build_report(context, manifest, study, model_result["cost"], next(item["label"] for item in MODELS if item["id"] == model))
+        report = build_report(context, manifest, study, model_result["cost"], selected["label"])
         return 200, {"model": model, "rows": _table_rows(context, study, manifest), "report": report,
                      "caveat": "Offline research scenario using public data and explicit assumptions. Not site certification, a reliability guarantee, or real-time control."}
     except Exception as exc:
@@ -268,17 +277,18 @@ class handler(BaseHTTPRequestHandler):
             return self._respond(404, {"error": "Not found"})
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if length < 1 or length > 20_000:
-                return self._respond(413, {"error": "Request must be under 20 KB."})
+            # JSON escaping and UTF-8 can require multiple bytes per input character.
+            if length < 1 or length > 160_000:
+                return self._respond(413, {"error": "Request must be under 160 KB."})
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict):
                 return self._respond(400, {"error": "Invalid request."})
             status, payload = _plan(data)
             self._respond(status, payload)
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._respond(400, {"error": str(exc)})
-        except Exception as exc:
-            self._respond(500, {"error": str(exc) or "Planning run failed."})
+        except ValueError:
+            self._respond(400, {"error": "Invalid JSON request."})
+        except Exception:
+            self._respond(500, {"error": "Planning run failed."})
 
     def _respond(self, status, payload):
         body = json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")

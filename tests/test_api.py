@@ -91,6 +91,47 @@ class PlanningAPI(unittest.TestCase):
         self.assertNotIn('gpu_count', json.dumps(body))
         self.assertIn('403', body['details'][0])
 
+    def test_review_failure_does_not_request_missing_fields(self):
+        context = {'missing': ['gpu_count'], 'research': {}, 'semantic_trace': {'review_error': 'test-key review failed'}}
+        with patch.object(api, '_verify_key', return_value=True), patch('initial_input.complete_initial_information', return_value=context):
+            status, body = api._plan(self.payload())
+        self.assertEqual(status, 502)
+        self.assertNotIn('questions', body)
+        self.assertNotIn('test-key', json.dumps(body))
+
+    def test_location_retry_defers_optional_public_estimates(self):
+        context = {'missing': ['ambient_mean_c', 'pv_peak_cf', 'ups_minutes'], 'research': {}}
+        with patch.object(api, '_verify_key', return_value=True), patch('initial_input.complete_initial_information', return_value=context):
+            status, body = api._plan(self.payload())
+        self.assertEqual(status, 422)
+        self.assertEqual([q['field'] for q in body['questions']], ['ups_minutes', 'location'])
+
+    def test_models_and_personal_key_scope(self):
+        self.assertEqual([m['id'] for m in api.MODELS if not m.get('personalOnly')], ['deepseek/deepseek-v4.1-flash'])
+        payload = {'text': 'brief', 'model': 'openai/gpt-4o-mini'}
+        with patch.object(api, '_server_key', return_value='shared'), patch.object(api, '_verify_key', return_value=False) as verify:
+            self.assertEqual(api._plan(payload)[0], 400)
+            verify.assert_not_called()
+            self.assertEqual(api._plan({**payload, 'apiKey': 'private'})[0], 401)
+            verify.assert_called_once_with('private')
+
+    def test_input_lengths_and_types(self):
+        from io import BytesIO
+        self.assertEqual(api._plan({**self.payload(), 'text': ['site']})[0], 400)
+        encoded = json.dumps({'text': '°' * 12000}).encode()
+        request = object.__new__(api.handler)
+        request.path = '/api/plan'
+        request.headers = {'Content-Length': str(len(encoded))}
+        request.rfile = BytesIO(encoded)
+        with patch.object(api, '_plan', return_value=(200, {})) as plan, patch.object(request, '_respond'):
+            request.do_POST()
+            plan.assert_called_once_with({'text': '°' * 12000})
+
+    def test_decimal_price_evidence(self):
+        from llm_interpreter import _supported_value
+        self.assertTrue(_supported_value('price_usd_kwh', 0.12, 'USD .12/kWh'))
+        self.assertFalse(_supported_value('price_usd_kwh', 12, 'USD .12/kWh'))
+
     def test_server_key_used_without_browser_key(self):
         with patch.object(api, '_server_key', return_value='private-server-key'), patch.object(api, '_verify_key', return_value=False) as verify:
             status, body = api._plan({'model': api.MODELS[0]['id'], 'text': 'brief'})

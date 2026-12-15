@@ -62,7 +62,7 @@ iframe{height:850px}}
   </div>
   <form id="form">
     <label for="model">Language model</label>
-    <select id="model"><option value="deepseek/deepseek-v4.1-flash">DeepSeek Flash</option><option value="openai/gpt-4o-mini">GPT-4o mini</option><option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku</option><option value="google/gemini-2.5-flash">Gemini 2.5 Flash</option></select>
+    <select id="model"><option value="deepseek/deepseek-v4.1-flash">DeepSeek Flash</option><option value="openai/gpt-4o-mini" disabled data-personal-only>GPT-4o mini (personal key required)</option></select>
     <p class="help">The model reads your requirements. A separate solver optimizes the design.</p>
     <div class="grid2 inputModes" role="radiogroup" aria-describedby="estimate-help" aria-label="Requirement entry method">
       <label class="mode"><input type="radio" name="method" value="field" aria-controls="guide">Enter requirements by field</label>
@@ -98,9 +98,9 @@ const favicon = document.createElement('link');
 favicon.rel = 'icon';
 favicon.href = 'data:image/svg+xml,' + encodeURIComponent($('.mark').outerHTML);
 document.head.append(favicon);
-const fields=[['location','Site location','Phoenix, Arizona, USA','Location: ', ''],['gpu_count','GPU count (multiple of 8)','256','GPU count ', ''],['roof_m2','Usable roof area · m²','8000','usable roof area ', ' m2'],['grid_kw','Grid import capacity · kW','700','grid capacity ', ' kW'],['backup_hours','Backup duration · hours','4','backup duration ', ' hours'],['ups_minutes','UPS autonomy · minutes','15','UPS duration ', ' minutes'],['training_share','Training workload share · %','60','training share ', '%'],['price_usd_kwh','Electricity price · USD/kWh','0.12','electricity price USD ', '/kWh'],['ambient_mean_c','Mean ambient temperature · °C','24.6','ambient temperature ', ' C'],['pv_peak_cf','PV peak capacity factor · 0–1','0.66','PV peak capacity factor ', '']];
+const fields=[['location','Site location','Phoenix, Arizona, USA','Location: ', ''],['gpu_count','GPU count (multiple of 8)','256','GPU count ', ''],['roof_m2','Usable roof area · m²','8000','usable roof area ', ' m2'],['grid_kw','Grid import capacity · kW','700','grid import capacity ', ' kW'],['backup_hours','Backup duration · hours','4','backup duration ', ' hours'],['ups_minutes','UPS autonomy · minutes','15','UPS duration ', ' minutes'],['training_share','Training workload share · %','60','training share ', '%'],['price_usd_kwh','Electricity price · USD/kWh','0.12','electricity price USD ', '/kWh'],['ambient_mean_c','Mean ambient temperature · °C','24.6','ambient temperature ', ' C'],['pv_peak_cf','PV peak capacity factor · 0–1','0.66','PV peak capacity factor ', '']];
 const example='Location: Phoenix, Arizona, USA; GPU count 256; usable roof area 8000 m2; grid import capacity 700 kW; backup duration 4 hours; UPS duration 15 minutes; training workload share 60%; workload growth multiplier 1; PV peak capacity factor 0.66; flat electricity price USD 0.12/kWh; average ambient temperature 24.6 C; ambient daily swing 6.8 C; no training burst; prioritize minimum annual cost.';
-function el(tag,text){let n=document.createElement(tag);if(text!==undefined)n.textContent=text??'—';return n}function name(s){return String(s).replaceAll('_',' ')}function num(v){return typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:2}):v??'—'}
+function el(tag,text){let n=document.createElement(tag);if(text!==undefined)n.textContent=text??'—';return n}function displayName(s){return String(s).replaceAll('_',' ')}function num(v){return typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:2}):v??'—'}
 function table(headers,rows){const w=el('div');w.className='scroll';const t=el('table'),h=el('tr');headers.forEach(v=>h.append(el('th',v)));const th=el('thead');th.append(h);t.append(th);const b=el('tbody');rows.forEach(row=>{let tr=el('tr');row.forEach(v=>tr.append(el('td',num(v))));b.append(tr)});t.append(b);w.append(t);return w}
 function count(){$('#count').textContent=$('#text').value.length}$('#text').oninput=count;
 fields.forEach(f=>{const d=el('div'),l=el('label',f[1]),i=el('input');i.id='guide-'+f[0];i.placeholder=f[2];i.required=!['ambient_mean_c','pv_peak_cf'].includes(f[0]);i.pattern='.*\\S.*';l.htmlFor=i.id;d.append(l,i);$('#guided').append(d)});
@@ -114,11 +114,44 @@ function selectMethod(){
 }
 for(const radio of form.elements.method) radio.onchange=selectMethod;
 selectMethod();
+// Guided inputs use the displayed units. The clarification prompt also accepts fractions.
+const units={
+  gpu_count:/\s*GPUs?$/i, roof_m2:/\s*m(?:2|²|\^2)$/i, grid_kw:/\s*kW$/i,
+  backup_hours:/\s*h(?:ours?|rs?)?$/i, ups_minutes:/\s*min(?:ute)?s?$/i,
+  training_share:/\s*(?:%|percent)$/i, price_usd_kwh:/\s*\/\s*kWh$/i,
+  ambient_mean_c:/\s*°?\s*C$/i
+};
+function fieldValue(key,raw,clarifying=false){
+  let value=raw.trim();
+  if(!value || key==='location') return value;
+  const field=fields.find(f=>f[0]===key);
+  if(key==='price_usd_kwh') value=value.replace(/^(?:USD|\$)\s*/i,'');
+  const explicitPercent=units.training_share.test(value);
+  if(key==='pv_peak_cf' && explicitPercent) value=value.replace(units.training_share,'');
+  if(units[key]) value=value.replace(units[key],'');
+  if(!/^[+-]?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(value))
+    throw Error('Check '+field[1]+'. Use the displayed units, for example '+field[2]+'.');
+  let n=Number(value.replaceAll(',',''));
+  if(clarifying && key==='training_share' && !explicitPercent && n>0 && n<=1)
+    n=Number((100*n).toPrecision(15));
+  if(key==='pv_peak_cf' && explicitPercent) n/=100;
+  const valid=key==='gpu_count'?Number.isSafeInteger(n) && n>=8 && n%8===0:
+    key==='training_share'?n>0 && n<=100:
+    key==='ambient_mean_c'?n>=-30 && n<=50:
+    key==='pv_peak_cf'?n>=0 && n<=1:n>0;
+  if(!Number.isFinite(n) || !valid || /e/i.test(String(n)))
+    throw Error('Check '+field[1]+'. '+(key==='ambient_mean_c'?'Use −30 to 50 °C.':key==='training_share'?'Use more than 0% and at most 100%.':'Try a value such as '+field[2]+'.'));
+  return String(n);
+}
+function inputError(error){
+  $('#message').className='statusbox error';
+  $('#message').textContent=error.message;
+}
 function requirements(){
   if(!byField()) return $('#text').value.trim();
   const parts=[];
   for(const [key,,,prefix,suffix] of fields){
-    const value=$('#guide-'+key).value.trim();
+    const value=fieldValue(key,$('#guide-'+key).value);
     if(value) parts.push(prefix+value+suffix);
   }
   const extra=$('#extra').value.trim();
@@ -142,16 +175,29 @@ $('#toggle').onclick=()=>{let i=$('#apiKey');i.type=i.type==='password'?'text':'
 let serverKeyStatus='Checking server key…';
 function updateKeyStatus(){
   const personal=$('#apiKey').value.trim();
+  const model=$('#model');
+  for(const option of model.options){
+    option.disabled=option.hasAttribute('data-personal-only') && !personal;
+    if(option.disabled && option.selected) model.selectedIndex=0;
+  }
   $('#connection').textContent=personal?'Personal API key selected':serverKeyStatus;
   $('#connection').className='badge'+(personal || serverKeyStatus==='Server API configured'?'':' warn');
 }
 $('#apiKey').oninput=updateKeyStatus;
-fetch('/api/config').then(async r=>{if(!r.ok)throw Error();return r.json()}).then(c=>{const m=$('#model');m.replaceChildren(...c.models.map(v=>{const o=el('option',v.label);o.value=v.id;return o}));serverKeyStatus=c.serverKeyConfigured?'Server API configured':'Personal API key needed';updateKeyStatus();$('#accessField').hidden=!c.accessCodeRequired;if(!c.serverKeyConfigured){$('#personal').open=true;$('#apiKey').placeholder='Enter your key, or ask the owner to configure the server'}}).catch(()=>{serverKeyStatus='Service configuration unavailable';updateKeyStatus();$('#personal').open=true});
+fetch('/api/config').then(async r=>{if(!r.ok)throw Error();return r.json()}).then(c=>{const m=$('#model');const selected=m.value;
+  m.replaceChildren(...c.models.map(v=>{
+    const o=el('option',v.label+(v.personalOnly?' (personal key required)':''));
+    o.value=v.id;
+    if(v.personalOnly) o.setAttribute('data-personal-only','');
+    return o;
+  }));
+  if(c.models.some(v=>v.id===selected)) m.value=selected;
+  serverKeyStatus=c.serverKeyConfigured?'Server API configured':'Personal API key needed';updateKeyStatus();$('#accessField').hidden=!c.accessCodeRequired;if(!c.serverKeyConfigured){$('#personal').open=true;$('#apiKey').placeholder='Enter your key, or ask the owner to configure the server'}}).catch(()=>{serverKeyStatus='Service configuration unavailable';updateKeyStatus();$('#personal').open=true});
 function tab(id){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===id)));for(const k of ['overview','validation','report'])$('#view-'+k).hidden=k!==id}document.querySelectorAll('[data-tab]').forEach(b=>{b.onclick=()=>tab(b.dataset.tab);b.onkeydown=e=>{if(!['ArrowRight','ArrowLeft'].includes(e.key))return;e.preventDefault();const buttons=[...document.querySelectorAll('[data-tab]')];buttons[(buttons.indexOf(b)+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length].focus()}});
 function render(data){const r=data.report,s=r.summary;$('#output').hidden=false;$('#metrics').replaceChildren();[['Annual cost · USD/year',s.annual_cost_usd],['Investment · USD CAPEX',s.capex_usd],['Green electricity · %',(s.green_fraction||0)*100]].forEach(([label,value])=>{const m=el('div');m.className='metric';m.append(el('span',label),el('strong',num(value)));$('#metrics').append(m)});
 const overview=$('#view-overview');overview.replaceChildren(el('h3','Baseline equipment'));overview.append(table(['Equipment','Quantity','Unit'],data.rows.filter(x=>x.category==='Design').map(x=>[x.item,x.value,x.unit])));overview.append(el('h3','Findings'));const ul=el('ul');r.recommendations.forEach(v=>ul.append(el('li',v)));overview.append(ul);let caution=el('p',data.caveat);caution.className='callout';overview.append(caution);
 $('#report').srcdoc=r.html;if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(new Blob([r.html],{type:'text/html;charset=utf-8'}));
-const val=$('#view-validation');val.replaceChildren(el('h3','5 verification stages'));val.append(table(['Stage','Evaluation','Outcome','Details'],r.validation.map(v=>[v.stage,v.name,name(v.status),v.details])));
+const val=$('#view-validation');val.replaceChildren(el('h3','5 verification stages'));val.append(table(['Stage','Evaluation','Outcome','Details'],r.validation.map(v=>[v.stage,v.name,displayName(v.status),v.details])));
 val.append(el('p','The full report includes test conditions, cooling diagnostics, negotiation rounds, replanning, dispatch and the complete structured record.'));
 $('#runinfo').textContent=s.site+' · '+new Date(r.generated_utc).toLocaleString();$('#badge').textContent=r.validation.some(v=>v.status==='not_run')?'Evaluation incomplete':r.validation.some(v=>v.status!=='passed')?'Complete · findings to review':'All checks passed';$('#badge').className='badge'+(r.validation.some(v=>v.status!=='passed')?' warn':'');
 tab('overview')}
@@ -159,14 +205,20 @@ $('#download').onclick=()=>{if(!blobUrl)return;let a=el('a');a.href=blobUrl;a.do
 $('#clarificationForm').onsubmit=e=>{
   e.preventDefault();
   const target=byField()?$('#extra'):$('#text');
-  const additions=[];
+  const additions=[], updates=[];
   for(const input of $('#questions').querySelectorAll('input')){
-    const value=input.value.trim();
+    let value=input.value.trim();
     if(!value) continue;
     const key=input.dataset.field, f=fields.find(v=>v[0]===key);
-    if(byField() && f) $('#guide-'+key).value=value;
+    try{if(f) value=fieldValue(key,value,true)}catch(error){inputError(error);input.focus();return}
+    if(byField() && f) updates.push([key,value]);
     else additions.push(f?f[3]+value+f[4]:key+': '+value);
   }
+  if(!updates.length && !additions.length){
+    inputError(Error('Fill in a missing value or edit your requirements and click Optimize design.'));
+    return;
+  }
+  for(const [key,value] of updates) $('#guide-'+key).value=value;
   if(additions.length){
     const next=[target.value,...additions].filter(Boolean).join('; ');
     if(next.length>12000){$('#message').textContent='Shorten your requirements to 12,000 characters.';return}
@@ -176,15 +228,22 @@ $('#clarificationForm').onsubmit=e=>{
   form.requestSubmit();
 };
 form.onsubmit=async event=>{event.preventDefault();
-const text=requirements(), apiKey=$('#apiKey').value;
-if(!text || text.length>12000){$('#message').textContent='Enter requirements using 1 to 12,000 characters.';return}
+if(submit.disabled) return;
+let text;
+try{text=requirements()}catch(error){inputError(error);return}
+const apiKey=$('#apiKey').value;
+if(!text || text.length>12000){inputError(Error('Enter requirements using 1 to 12,000 characters.'));return}
 const fieldMode=byField();
-submit.disabled=true;$('#clarify').hidden=true;$('#output').setAttribute('aria-busy','true');$('#badge').textContent='Running';$('#badge').className='badge';const start=Date.now();const update=()=>{$('#message').className='statusbox';$('#message').textContent='Optimizing the design and running tests… '+Math.floor((Date.now()-start)/1000)+'s elapsed. This may take several minutes.'};update();clock=setInterval(update,1000);try{const res=await fetch('/api/plan',{method:'POST',signal:AbortSignal.timeout(300000),headers:{'Content-Type':'application/json'},body:JSON.stringify({text,model:$('#model').value,apiKey,accessCode:$('#accessCode').value})});let data;try{data=await res.json()}catch{throw Error(res.status===504?'The server timed out. Shorten your input and try again.':'The server returned an unexpected response. Please retry.')}clearInterval(clock);if(!res.ok){
+const controls=[...form.querySelectorAll('input, textarea, select, button'),$('#example')];
+const enabled=controls.filter(c=>!c.disabled);
+enabled.forEach(c=>c.disabled=true);
+$('#clarify').hidden=true;$('#output').setAttribute('aria-busy','true');$('#badge').textContent='Running';$('#badge').className='badge';const start=Date.now();const update=()=>{$('#message').className='statusbox';$('#message').textContent='Optimizing the design and running tests… '+Math.floor((Date.now()-start)/1000)+'s elapsed. This may take several minutes.'};update();clock=setInterval(update,1000);try{const res=await fetch('/api/plan',{method:'POST',signal:AbortSignal.timeout(300000),headers:{'Content-Type':'application/json'},body:JSON.stringify({text,model:$('#model').value,apiKey,accessCode:$('#accessCode').value})});let data;try{data=await res.json()}catch{throw Error(res.status===504?'The server timed out. Shorten your input and try again.':'The server returned an unexpected response. Please retry.')}clearInterval(clock);if(!res.ok){
   if(data.keySource){
     if(data.keySource==='server') serverKeyStatus='Server key unavailable';
     updateKeyStatus();
     $('#personal').open=true;
+    $('#apiKey').disabled=false;
     $('#apiKey').focus();
   }
-  $('#message').className='statusbox error';$('#message').textContent=(data.error||'Planning failed.')+' '+(data.details||[]).join(' · ');$('#badge').textContent=blobUrl?'Previous results · update failed':'Needs review';$('#badge').className='badge warn';if(fieldMode===byField() && data.questions?.length){$('#questions').replaceChildren();data.questions.forEach(q=>{let l=el('label',q.label),i=el('input');i.id='clarify-'+q.field;i.dataset.field=q.field;l.htmlFor=i.id;const f=fields.find(v=>v[0]===q.field);if(f)i.placeholder=f[2];$('#questions').append(l,i)});$('#clarify').hidden=false}return}if(!apiKey.trim()){serverKeyStatus='Server API configured';updateKeyStatus()}if(!data.report?.html)throw Error('The report was not returned. Please retry.');render(data);$('#message').textContent='Design ready. Review the stage results or download the full report.'}catch(e){clearInterval(clock);$('#message').className='statusbox error';$('#message').textContent=e.name==='TimeoutError'?'The request timed out. Your previous report is still available. Please retry.':e.message;$('#badge').textContent=blobUrl?'Previous results · update failed':'Request failed';$('#badge').className='badge error'}finally{clearInterval(clock);submit.disabled=false;$('#output').setAttribute('aria-busy','false')}};
+  $('#message').className='statusbox error';$('#message').textContent=(data.error||'Planning failed.')+' '+(data.details||[]).join(' · ');$('#badge').textContent=blobUrl?'Previous results · update failed':'Needs review';$('#badge').className='badge warn';if(fieldMode===byField() && data.questions?.length){$('#questions').replaceChildren();data.questions.forEach(q=>{let l=el('label',q.label),i=el('input');i.id='clarify-'+q.field;i.dataset.field=q.field;l.htmlFor=i.id;const f=fields.find(v=>v[0]===q.field);if(f)i.placeholder=q.field==='training_share'?'0.6 or 60%':f[2];$('#questions').append(l,i)});$('#clarify').hidden=false}return}if(!apiKey.trim()){serverKeyStatus='Server API configured';updateKeyStatus()}if(!data.report?.html)throw Error('The report was not returned. Please retry.');render(data);$('#message').textContent='Design ready. Review the stage results or download the full report.'}catch(e){clearInterval(clock);$('#message').className='statusbox error';$('#message').textContent=e.name==='TimeoutError'?'The request timed out. Please retry.':e.message;$('#badge').textContent=blobUrl?'Previous results · update failed':'Request failed';$('#badge').className='badge error'}finally{clearInterval(clock);enabled.forEach(c=>c.disabled=false);$('#output').setAttribute('aria-busy','false')}};
 </script></body></html>

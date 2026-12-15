@@ -78,6 +78,18 @@ def table(title, headers, rows, *, expanded=False):
     )
 
 
+def tradeoff_summary(bargaining):
+    if not bargaining:
+        return 'Not run'
+    count = len(bargaining.get('candidates', []))
+    settings = [bargaining[k] for k in ('equal_preferences', 'reliability_first') if bargaining.get(k)]
+    first = settings[0] if settings else {}
+    return (f"{count} candidate{'s' if count != 1 else ''}; "
+            f"{len(first.get('preferences', {}))} evaluation criteria; "
+            f"{len(settings)} preference settings; "
+            f"{len(first.get('rounds', []))} negotiation rounds")
+
+
 def validation(study, solver):
     stress, faults = study.get('stress', []), study.get('faults', [])
     applicable = [r for r in faults if r.get('status') == 'simulated']
@@ -85,7 +97,7 @@ def validation(study, solver):
         {'stage': 'Stage 1', 'name': 'Baseline optimization and two verification checks', 'status': 'passed' if solver.get('verified_feasible') else 'failed', 'executed': bool(solver), 'details': f"Solver: {solver.get('status', 'not run')}; conservation verification: {solver.get('verification', {}).get('passed')}; independent verification: {solver.get('independent_verification', {}).get('passed')}"},
         {'stage': 'Stage 2', 'name': 'Stress testing and multi-scenario optimization', 'status': ('completed_with_findings' if any(not r.get('verified') for r in stress) or not study.get('stress_joint_redesign', {}).get('verified') else 'passed') if stress else 'not_run', 'executed': bool(stress), 'details': f"{len(stress)} scenarios; {sum(bool(r.get('verified')) for r in stress)} fixed designs feasible; multi-scenario design: {study.get('stress_joint_redesign', {}).get('status', 'not run')}"},
         {'stage': 'Stage 3', 'name': 'Minute-level fault replay', 'status': ('failed' if any(not r.get('verification_passed') for r in applicable) else 'completed_with_findings' if any((r.get('unserved_kwh') or 0) > 1e-6 or (r.get('ups_bridge_shortfall_kwh') or 0) > 1e-6 for r in applicable) else 'passed') if faults else 'not_run', 'executed': bool(faults), 'details': f"{len(applicable)} simulated; {sum(r.get('status') == 'not_applicable' for r in faults)} not applicable; {sum(bool(r.get('verification_passed')) for r in applicable)} conservation verification checks passed"},
-        {'stage': 'Stage 4', 'name': 'Candidate trade-offs', 'status': ('passed' if study['bargaining'].get('equal_preferences', {}).get('status') == 'agreement' else 'completed_with_findings') if study.get('bargaining') else 'not_run', 'executed': bool(study.get('bargaining')), 'details': f"{len(study.get('bargaining', {}).get('candidates', []))} verified candidates; finite comparison, not a Pareto frontier"},
+        {'stage': 'Stage 4', 'name': 'Candidate trade-offs', 'status': ('passed' if study['bargaining'].get('equal_preferences', {}).get('status') == 'agreement' else 'completed_with_findings') if study.get('bargaining') else 'not_run', 'executed': bool(study.get('bargaining')), 'details': tradeoff_summary(study.get('bargaining'))},
         {'stage': 'Stage 5', 'name': 'Demand-change replanning', 'status': ('passed' if study['replanning'].get('new_design_on_new_input', {}).get('verified') else 'completed_with_findings') if study.get('replanning') else 'not_run', 'executed': bool(study.get('replanning')), 'details': study.get('replanning', {}).get('trigger', 'Not run')},
     ]
 

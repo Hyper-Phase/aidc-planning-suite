@@ -22,7 +22,7 @@ For hosts with a private secret mount, `OPENROUTER_API_KEY_FILE` may point to a 
 - When inputs need clarification, complete missing values or edit the brief to resolve conflicts; then retry.
 - Review equipment quantities, investment, operating metrics and findings. The baseline optimizes annual cost subject to the accepted constraints. Renewable-objective optimization is not silently claimed; explicit green-share constraints are supported.
 - Inspect **v4 evaluation details**, then preview, open or download the standalone **HTML report**. Downloaded reports contain site information and design data; store or share them accordingly.
-- Revise the brief and generate another proposal to compare the latest two runs in the current tab. The previous report remains available during a failed update. No server-side project history is stored.
+- Revise the brief to generate a new proposal. The previous report remains available during a failed update. No server-side project history is stored.
 
 ## Report contents and v4 validation
 

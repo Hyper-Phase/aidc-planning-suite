@@ -36,7 +36,7 @@ def write(path, context, manifest, evaluation):
             f"- Worst service gap proxy: {baseline['worst_service_gap_proxy_kwh']:.2f} kWh. This is a per-event proxy, not observed loss or expected annual loss.",
         ]
     if "stress" in evaluation:
-        lines += ["", "## Hourly stress scenarios: fixed and redesigned equipment", "",
+        lines += ["", "## Stress testing and multi-scenario optimization", "",
                   "Each day is repeated 365 times only for conditional annualization. The rows do not assign event probabilities. A one-day redesign does not ensure feasibility across all days.", "",
                   "| Scenario | Data label | Fixed status | Fixed annualized cost USD | Redesign status | Redesign annualized cost USD | Cooling kW |",
                   "| --- | --- | --- | ---: | --- | ---: | ---: |"]
@@ -51,7 +51,7 @@ def write(path, context, manifest, evaluation):
             ]) + " |")
         joint = evaluation.get("stress_joint_redesign")
         if joint:
-            lines += ["", f"Shared design across seven stress days: {joint['status']}."
+            lines += ["", f"Multi-scenario design: {joint['status']}."
                       + (f" Cooling: {joint['capacities']['cooling_kw']:.2f} kW; equal-weight annualized cost: {joint['annual_cost_usd']:,.0f} USD." if joint["verified"] else ""),
                       "Equal weights are experimental design weights, not event probabilities."]
         heat = next((r for r in evaluation["stress"] if r["name"] == "heat_wave"), None)

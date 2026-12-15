@@ -1,4 +1,4 @@
-"""Bounded remote feature intake with a small, auditable cache."""
+"""Bounded remote feature intake with a small, verifiable cache."""
 from __future__ import annotations
 
 import json

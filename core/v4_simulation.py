@@ -15,8 +15,8 @@ def candidate_metrics(pack, power):
     result = pack[0]
     events = replay_catalog(pack, power)
     applicable = [event for event in events if event["status"] == "simulated"]
-    if not all(event["audit_passed"] for event in applicable):
-        raise ValueError("A fault replay failed its conservation audit")
+    if not all(event["verification_passed"] for event in applicable):
+        raise ValueError("A fault replay failed its conservation verification")
     return {"annual_cost_usd": result["annual_cost_usd"],
             "brown_kwh": result["metrics"]["brown"],
             "delay_gpu_hour_hours": result["metrics"]["delay"],
@@ -55,7 +55,7 @@ def negotiate(candidate_rows, preferences=None, rounds=3):
     return {"status": "agreement" if selected is not None else "no_agreement",
             "selected_candidate_id": selected, "ideal": ideals, "span": spans,
             "preferences": preferences, "rounds": transcript,
-            "scope": "finite audited-candidate agreement, not a noncooperative equilibrium"}
+            "scope": "finite verified-candidate agreement, not a noncooperative equilibrium"}
 
 
 def bargain(boundary, scenarios, features, baseline, backend="scipy",
@@ -159,7 +159,7 @@ def evaluate(version, boundary, facts, features, base_pack, backend="scipy",
             "peak_net_load_after_pv_kw": base_outage["peak_net_load_after_pv_kw"],
             "net_load_after_pv_kwh": base_outage["net_load_after_pv_kwh"],
             "initial_usable_battery_kwh": base_outage["initial_usable_battery_kwh"],
-            "precharged_replay_audit_passed": precharged["audit_passed"],
+            "precharged_replay_verification_passed": precharged["verification_passed"],
             "scope": "counterfactual initial SOC; installed battery power and usable energy remain fixed"}
     if version >= "v4.4":
         normal = build_scenarios(boundary, facts, model_variant, features)

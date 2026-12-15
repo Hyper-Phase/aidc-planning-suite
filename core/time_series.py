@@ -1,4 +1,4 @@
-"""Audited, per-proposal dispatch and replay data for the Figure 4 comparisons."""
+"""Verified, per-proposal dispatch and replay data for the Figure 4 comparisons."""
 from dataclasses import replace
 
 from solver import certified
@@ -52,7 +52,7 @@ def fault_values(packs, event, power):
     curves = {}
     for name, pack in packs.items():
         result = replay(pack, event, power, scenario="summer", return_trace=True)
-        if not result["audit_passed"]:
+        if not result["verification_passed"]:
             continue
         trace = result["trace"]
         fields = {"load_kw", fault_channel(event["kind"]), "unserved_kw"}

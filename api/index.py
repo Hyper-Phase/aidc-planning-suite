@@ -127,7 +127,7 @@ def _plan(data):
         context["variant"] = "v3.6"
         model_result = build_and_solve_model(context)
         if not model_result or not model_result["cost"][0]["verified_feasible"]:
-            return 422, {"error": "No audited feasible baseline for these conditions.",
+            return 422, {"error": "No verified feasible baseline for these conditions.",
                          "details": context.get("preflight_issues", [])}
         try:
             study = evaluate("v4.5", model_result["boundary"], context["facts"], features,
@@ -217,7 +217,7 @@ def _table_rows(context, study, manifest):
         {"category": "Summary", "item": "Objective", "value": context.get("goal", "Minimum annual cost"), "unit": ""},
         {"category": "Result", "item": "Annual cost", "value": round(base.get("annual_cost_usd", 0)), "unit": "USD/year"},
         {"category": "Result", "item": "Green electricity share", "value": round(base.get("green_fraction", 0) * 100, 2), "unit": "%"},
-        {"category": "Audit", "item": "Optimization and audits", "value": "Passed" if base.get("verified") else "Not verified", "unit": ""},
+        {"category": "Verification", "item": "Optimization and verification", "value": "Passed" if base.get("verified") else "Not verified", "unit": ""},
     ]
     from web_report import CAPACITIES
     for key, (label, unit, role) in CAPACITIES.items():

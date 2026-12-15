@@ -1,4 +1,4 @@
-"""Deterministic minute-resolution fault replay of an audited hourly plan.
+"""Deterministic minute-resolution fault replay of a verified hourly plan.
 
 This is a planning stress calculation, not an electrical transient simulator.
 """
@@ -32,7 +32,7 @@ def replay(pack, event, power_features, scenario=None, initial_soc_kwh=None, *,
            return_trace=False):
     result, hourly, _jobs = pack
     if not result.get("verified_feasible"):
-        raise ValueError("Fault replay requires an audited candidate")
+        raise ValueError("Fault replay requires a verified candidate")
     if scenario is None:
         names = set(hourly.scenario.unique())
         scenario = "summer" if "summer" in names else str(hourly.scenario.iloc[0])
@@ -44,7 +44,7 @@ def replay(pack, event, power_features, scenario=None, initial_soc_kwh=None, *,
         return {"event": event, "scenario": scenario, "status": "not_applicable",
                 "applicability_reason": "no diesel generator installed in this candidate",
                 "unserved_kwh": None, "ups_bridge_shortfall_kwh": None,
-                "audit_passed": None}
+                "verification_passed": None}
     first = rows[event["start_hour"]]
     soc = (float(initial_soc_kwh) if initial_soc_kwh is not None
            else float(first.ep_before + first.eg_before))
@@ -138,7 +138,7 @@ def replay(pack, event, power_features, scenario=None, initial_soc_kwh=None, *,
             "minimum_power_margin_kw": min_margin,
             "battery_soc_end_kwh": soc, "battery_floor_kwh": floor,
             "diesel_kwh": diesel_kwh, "fuel_end_litres": fuel,
-            "audit_balance_error_kw": max_balance_error, "audit_passed": passed,
+            "verification_balance_error_kw": max_balance_error, "verification_passed": passed,
             "scope": "minute bins with frozen hourly load/PV; no transient stability, control latency, or fault probability"}
     if trace is not None:
         answer["trace"] = trace

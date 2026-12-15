@@ -162,7 +162,7 @@ class PlanningAPI(unittest.TestCase):
         with patch.object(api, '_verify_key', return_value=True), patch('initial_input.complete_initial_information', return_value=context):
             status, body = api._plan(self.payload())
         self.assertEqual(status, 200, body)
-        self.assertTrue(any(row['item'] == 'Optimization and audits' and row['value'] == 'Passed' for row in body['rows']))
+        self.assertTrue(any(row['item'] == 'Optimization and verification' and row['value'] == 'Passed' for row in body['rows']))
         self.assertEqual(sum(r['category'] == 'Scenario' for r in body['rows']), 7)
         self.assertEqual(sum(r['category'] == 'Fault replay' for r in body['rows']), 8)
         self.assertNotIn('test-key', json.dumps(body))
@@ -201,7 +201,7 @@ class PlanningAPI(unittest.TestCase):
             self.assertAlmostEqual(original['energy_kwh'][0], row['initial_soc_kwh'])
             self.assertAlmostEqual(original['energy_kwh'][-1], row['battery_soc_end_kwh'])
         self.assertIn('Equipment in each candidate', report['html'])
-        self.assertIn('Conservation audit', report['html'])
+        self.assertIn('Conservation verification', report['html'])
         self.assertIn('not_applicable', report['html'])
         self.assertTrue(report['evaluation']['replanning'])
         self.assertGreater(len(report['html']), 10000)

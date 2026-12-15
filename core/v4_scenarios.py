@@ -66,7 +66,7 @@ def evaluate_fixed(boundary, features, fixed_capacities, cases, backend="scipy",
                                       "weather_url", "weight_note")}
         row.update(status=("fixed_design_feasible" if result["verified_feasible"]
                            else "fixed_design_infeasible" if result["status"] == "infeasible"
-                           else "solver_not_proven_or_audit_failed"),
+                           else "solver_not_proven_or_verification_failed"),
                    solver_status=result["status"], verified=result["verified_feasible"],
                    mip_gap=result.get("mip_gap"), seconds=result["seconds"])
         redesign = certified(boundary, [scenario], (1, 0, 0, 0),
@@ -155,7 +155,7 @@ def minimum_cooling_upgrade(boundary, features, fixed_capacities, scenario,
         else:
             return {"status": "solver not proven during threshold search",
                     "solver_status": attempt["status"]}
-    return {"status": "audited feasible with only cooling capacity changed",
+    return {"status": "verified feasible with only cooling capacity changed",
             "original_cooling_kw": fixed_capacities["cooling_kw"],
             "sufficient_cooling_kw": upper,
             "additional_cooling_kw": upper - fixed_capacities["cooling_kw"],

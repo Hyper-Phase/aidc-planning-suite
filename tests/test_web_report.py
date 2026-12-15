@@ -26,7 +26,7 @@ class ReportAndSecrets(unittest.TestCase):
 
     def test_heat_wave_finding_requires_confirmed_infeasibility(self):
         message = "Heat wave: The baseline design cannot meet all operating requirements when the outdoor temperature rises by 5°C."
-        for status in ('fixed_design_infeasible', 'solver_not_proven_or_audit_failed', 'fixed_design_feasible'):
+        for status in ('fixed_design_infeasible', 'solver_not_proven_or_verification_failed', 'fixed_design_feasible'):
             row = {'name': 'heat_wave', 'status': status, 'verified': status == 'fixed_design_feasible'}
             report = build_report({}, {}, {'stress': [row]}, ({}, pd.DataFrame(), pd.DataFrame()), 'test-model')
             expected = status == 'fixed_design_infeasible'

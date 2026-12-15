@@ -51,22 +51,22 @@ def run(version):
             print("User-provided site weather/solar values calibrated the hourly proxy:",
                   ", ".join(site_adjustment["adjustments"]))
     context["features"] = features
-    context["variant"] = "v3.6"                  # v4 uses the audited v3 capacity model
+    context["variant"] = "v3.6"                  # v4 uses the verified v3 capacity model
     try:
         model = build_and_solve_model(context)        # 3. optimization
     except ValueError as exc:
         output.write_text("# Conditions insufficient for v4 planning\n\nInput validation: " +
                           str(exc) + ".\n", encoding="utf-8")
-        print(f"Input validation failed before an audited baseline. Report: {output}")
+        print(f"Input validation failed before a verified baseline. Report: {output}")
         return 2
     if not model or not model["cost"][0]["verified_feasible"]:
-        output.write_text("# Conditions insufficient for an audited v4 plan\n\n"
-                          "No audited feasible baseline under the supplied conditions. "
+        output.write_text("# Conditions insufficient for a verified v4 plan\n\n"
+                          "No verified feasible baseline under the supplied conditions. "
                           "Solver status: " + str(context.get("solver_status")) + ". "
                           "Review the site boundary and planning limits before rerunning. "
                           + " ".join(context.get("preflight_issues", [])) + "\n",
                           encoding="utf-8")
-        print(f"No audited baseline. Report: {output}")
+        print(f"No verified baseline. Report: {output}")
         return 2
     study = evaluate(version, model["boundary"], context["facts"], features,
                      model["cost"], context["backend"]) # 4. simulation + bargaining

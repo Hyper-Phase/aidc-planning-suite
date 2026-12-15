@@ -251,7 +251,7 @@ def complete_request(request, interpreted, *, local=False, fact_parser=None,
         clarification_issues["objective"] = (
             "The requested renewable objective is not applied by the current cost-baseline "
             "workflow; use an explicit renewable minimum with an annual-cost objective, "
-            "or add a separately audited renewable-objective solve."
+            "or add a separately verified renewable-objective solve."
         )
     if "budget_usd" in limits:
         # Necessary CAPEX floor from fixed servers and minimum redundant units.

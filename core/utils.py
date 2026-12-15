@@ -1,4 +1,4 @@
-"""Shared data structures, text parsing, scenarios, and independent audits."""
+"""Shared data structures, text parsing, scenarios, and independent verification checks."""
 from __future__ import annotations
 from dataclasses import dataclass, asdict
 import json
@@ -100,7 +100,7 @@ def _crf(years, rate=.08):
 
 
 
-def audit_plan(result, df, jobs):
+def verify_plan(result, df, jobs):
     """Recompute physical relations from exported dispatch, not solver constraints."""
     b = Boundary(**result['boundary']); c = result['capacities']
     positive = lambda x: float(max(0,np.max(np.asarray(x))))
@@ -164,10 +164,10 @@ YEARS=dict(servers=4,pv_kw=25,battery_kw=10,battery_kwh=10,transformer_units=25,
 
 
 
-def independent_audit(pack,scenarios,fixed=None):
+def independent_verification(pack,scenarios,fixed=None):
     r,d,j=pack
     if d.empty:return dict(passed=False,reason='no incumbent')
-    errors=audit_plan(r,d,j);c=r['capacities'];b=Boundary(**r['boundary'])
+    errors=verify_plan(r,d,j);c=r['capacities'];b=Boundary(**r['boundary'])
     mx=lambda x:float(np.max(np.abs(np.asarray(x))))
     errors['capex_recomputed']=abs(r['capex_usd']-sum(c[k]*v for k,v in UNIT_COST.items()))
     ann=sum(c[k]*UNIT_COST[k]*(.08*1.08**YEARS[k]/(1.08**YEARS[k]-1)+.02) for k in c)
@@ -219,7 +219,7 @@ def independent_audit(pack,scenarios,fixed=None):
     errors['objective_metrics']=mx(np.asarray(r['objectives'][:3])-np.asarray([ann,brown,wait])/SCALES[:3])
     errors['fixed_capacities']=max(abs(c[k]-fixed[k]) for k in c) if fixed else 0.
     return dict(passed=bool(all(np.isfinite(v) and v<=1e-4 for v in errors.values())),errors=errors,
-                scope='independent exported-data audit plus legacy solver matrix audit; not AC/transient certification')
+                scope='independent exported-data verification plus legacy solver matrix verification; not AC/transient certification')
 
 
 

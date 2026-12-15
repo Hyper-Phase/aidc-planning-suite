@@ -160,7 +160,7 @@ def fault_chart(kind, curves, minutes):
 
 def diesel_chart(states, minutes):
     note = ("<p>Neither design has a generator. This sensitivity adds one 1 MW generator "
-            "and 1,080 L of fuel to each audited design for the same outage.</p>")
+            "and 1,080 L of fuel to each verified design for the same outage.</p>")
     plots = []
     for state, curves in states.items():
         parts = [f"<h4>Diesel {state}</h4>"]
@@ -201,7 +201,7 @@ def render_series(study, group, context):
         else:
             for design, label in DESIGNS.items():
                 if design not in curves:
-                    blocks.append(f'<p>{label} has no applicable audited profile for this case.</p>')
+                    blocks.append(f'<p>{label} has no applicable verified profile for this case.</p>')
             if curves:
                 if stress:
                     blocks.append(stress_chart(name, curves, series["limit_c"]))

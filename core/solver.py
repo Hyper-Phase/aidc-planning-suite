@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import milp, Bounds, LinearConstraint
 from scipy.sparse import coo_matrix
-from utils import Boundary, Expr, _crf, audit_plan, independent_audit, make_scenarios
+from utils import Boundary, Expr, _crf, verify_plan, independent_verification, make_scenarios
 from remote_features import collect
 from scenario_builder import build_scenarios
 from variants import VERSIONS
@@ -317,11 +317,11 @@ def solve_plan(b=None, weights=(1., 0., 0., 0.), epsilon=None, fixed=None, scena
         delta = features['power']['active_gpu_kw_p95'] - features['power']['active_gpu_kw_mean']
         result['metrics']['p95_power_shock_headroom_kw'] = float(
             (b.grid_kw - df.grid - delta * df.training_proc).min())
-    result['audit'] = audit_plan(result,df,jf)
+    result['verification'] = verify_plan(result,df,jf)
     ax = m.A@r.x
-    result['audit']['matrix_max_violation'] = float(max(0,np.max(np.array(m.lo)-ax),np.max(ax-np.array(m.hi))))
-    result['audit']['integer_max_error'] = float(np.max(np.abs(r.x[np.array(m.integer,dtype=bool)]-np.round(r.x[np.array(m.integer,dtype=bool)]))))
-    result['audit']['passed'] = bool(all(v<=1e-4 for k,v in result['audit'].items() if k!='passed'))
+    result['verification']['matrix_max_violation'] = float(max(0,np.max(np.array(m.lo)-ax),np.max(ax-np.array(m.hi))))
+    result['verification']['integer_max_error'] = float(np.max(np.abs(r.x[np.array(m.integer,dtype=bool)]-np.round(r.x[np.array(m.integer,dtype=bool)]))))
+    result['verification']['passed'] = bool(all(v<=1e-4 for k,v in result['verification'].items() if k!='passed'))
     return result, df, jf
 
 
@@ -330,8 +330,8 @@ def certified(boundary, scenarios, weights, backend='scipy', variant='v3.1', fea
     pack = solve_plan(boundary, weights, scenarios=scenarios, backend=backend,
                       variant=variant, features=features, **kwargs)
     result = pack[0]
-    result["independent_audit"] = independent_audit(pack, scenarios)
-    result["verified_feasible"] = bool(result.get("status") == "optimal" and result.get("audit", {}).get("passed") and result["independent_audit"]["passed"])
+    result["independent_verification"] = independent_verification(pack, scenarios)
+    result["verified_feasible"] = bool(result.get("status") == "optimal" and result.get("verification", {}).get("passed") and result["independent_verification"]["passed"])
     return pack
 
 

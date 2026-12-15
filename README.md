@@ -1,6 +1,6 @@
 # AIDC Planning Suite
 
-An English design studio for data-center planning. The model interprets the site brief; SciPy/HiGHS builds and audits the cost-baseline design. The v4.5 workflow then evaluates stress scenarios, faults, finite candidate trade-offs and a demand-change redesign.
+An English design studio for data-center planning. The model interprets the site brief; SciPy/HiGHS builds and verifies the cost-baseline design. The v4.5 workflow then evaluates stress scenarios, faults, finite candidate trade-offs and a demand-change redesign.
 
 ## Deploy to Vercel
 
@@ -28,17 +28,17 @@ For hosts with a private secret mount, `OPENROUTER_API_KEY_FILE` may point to a 
 
 The report contains the input basis and evidence, all modelled equipment capacities and their design roles, CAPEX and annual cost, operational metrics, an hourly dispatch table, assumptions, provenance and a complete structured record.
 
-The API has always called `evaluate("v4.5", ...)`; the earlier compact table omitted most of its results. The studio now exposes all stages and distinguishes evaluation execution from feasibility, conservation audits and service outcomes:
+The API has always called `evaluate("v4.5", ...)`; the earlier compact table omitted most of its results. The studio now exposes all stages and distinguishes evaluation execution from feasibility, conservation verification checks and service outcomes:
 
 | Stage | Report evidence |
 | --- | --- |
-| v4.1 | Baseline solver status, MIP gap, conservation/matrix/integer checks and independent audit |
+| v4.1 | Baseline solver status, MIP gap, conservation/matrix/integer checks and independent verification |
 | v4.2 | Seven observed/synthetic stress scenarios; fixed design vs per-case redesign; joint redesign; heat-wave cooling upgrade diagnostic |
-| v4.3 | Eight fault cases with applicability, timing, unserved energy, UPS shortfall and audit outcome; battery precharge mitigation |
-| v4.4 | Audited finite candidates, their equipment/cost/service metrics, preference weights and negotiation rounds |
+| v4.3 | Eight fault cases with applicability, timing, unserved energy, UPS shortfall and verification outcome; battery precharge mitigation |
+| v4.4 | Verified finite candidates, their equipment/cost/service metrics, preference weights and negotiation rounds |
 | v4.5 | Demand-change trigger, old investment vs new investment, changed capacities and client decisions |
 
-**Completed with findings** means the evaluation ran and found a limitation. An infeasible stress design is not a missing test. A fault conservation audit can pass even when energy is unserved. **Not applicable** and **Not run** are never presented as passed. If the v4 evaluation raises an error, the API does not issue a complete validation report.
+**Completed with findings** means the evaluation ran and found a limitation. An infeasible stress design is not a missing test. Fault conservation verification can pass even when energy is unserved. **Not applicable** and **Not run** are never presented as passed. If the v4 evaluation raises an error, the API does not issue a complete validation report.
 
 Reports are generated from actual solver results without an additional LLM narrative call. HTML text is escaped and the standalone report includes no scripts or remote resources. Equipment quotes, electrical protection, cooling curves, local codes, site measurements and SLA approval remain necessary for engineering design. Plans are research scenarios, not site certification, a continuity guarantee or real-time control.
 

@@ -86,7 +86,7 @@ def write(path, context, manifest, evaluation):
         changed = evaluation["replanning"]
         old, new = changed["old_design_on_new_input"], changed["new_design_on_new_input"]
         lines += ["", "## Offline replanning after an input change", "",
-                  f"Trigger: {changed['trigger']}; UTC: {changed['triggered_utc']}.",
+                  f"{changed['trigger']} UTC: {changed['triggered_utc']}.",
                   f"Old equipment on new input: {old['status']}; verified feasible: {old['verified']}.",
                   f"New equipment on new input: {new['status']}; verified feasible: {new['verified']}."]
         if old["verified"] and new["verified"]:

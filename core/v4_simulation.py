@@ -114,7 +114,7 @@ def replan(boundary, facts, features, old_pack, backend="scipy", variant="v3.6")
                            item["unserved_kwh"] + item["ups_bridge_shortfall_kwh"]
                            for item in fault_rows))
         return out
-    return {"trigger": "research scenario: workload growth multiplier increases by 20%",
+    return {"trigger": "Demand growth scenario: Computing workload increases by 20%.",
             "triggered_utc": datetime.now(timezone.utc).isoformat(),
             "old_design_on_new_input": summarize(old_recourse),
             "new_design_on_new_input": summarize(new),

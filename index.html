@@ -17,12 +17,9 @@ header .heading > div{flex:1 1 610px}
 #connection{margin-top:8px}
 .intro{max-width:790px;margin:14px 0 0;color:#b4cbd4;font-size:16px;line-height:1.55;text-wrap:pretty}
 :focus-visible{outline:2px solid var(--accent);outline-offset:4px}
-.layout{display:grid;grid-template-columns:minmax(320px,.8fr) minmax(0,1.65fr);gap:22px;align-items:start}.card{min-width:0;background:#11232eea;border:1px solid var(--line);border-radius:16px;padding:22px}.section{border-top:1px solid var(--line);margin-top:22px;padding-top:20px}label{display:block;font-size:12px;color:#d6e5ee;margin:14px 0 6px}input,select,textarea{width:100%;min-width:0;border:1px solid #395466;background:#091923;color:var(--text);border-radius:9px;padding:11px;font:inherit}textarea{resize:vertical;min-height:156px}input:focus,select:focus,textarea:focus{outline:2px solid #74e4c680;outline-offset:2px}button{cursor:pointer;font:inherit;border:1px solid #456173;border-radius:9px;padding:9px 13px;background:#1a3445;color:var(--text)}button.primary{background:var(--accent);color:#09231e;border-color:var(--accent);font-weight:750}button.quiet{background:transparent;font-size:12px}button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:wait}.actions{justify-content:flex-start;margin-top:16px}.badge{display:inline-block;border:1px solid #396052;padding:4px 9px;border-radius:30px;color:var(--accent);font-size:11px;overflow-wrap:anywhere}.badge.warn{color:var(--warn);border-color:#80663f}.badge.error{color:var(--error);border-color:#7d4b50}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.statusbox{margin:18px 0 0;padding:12px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}.error{color:var(--error)}.statusbox:empty{display:none}.stages{padding:0;margin:14px 0 0;list-style:none;counter-reset:stage}
-.stages li{position:relative;border-top:1px solid var(--line);margin:0;padding:17px 4px 17px 48px;counter-increment:stage}
-.stages li:before{content:counter(stage,decimal-leading-zero);position:absolute;left:0;top:19px;font-size:14px;font-weight:600;line-height:1.5;letter-spacing:.04em;color:var(--accent);font-variant-numeric:tabular-nums}
-.stages h3{margin:0 0 3px;font-weight:600}
-.stages p{margin:0;color:#aec5d1;max-width:74ch;text-wrap:pretty}
-.stages li:last-child{padding-bottom:6px}
+.layout{display:grid;grid-template-columns:minmax(320px,.8fr) minmax(0,1.65fr);gap:22px;align-items:start}.card{min-width:0;background:#11232eea;border:1px solid var(--line);border-radius:16px;padding:22px}.section{border-top:1px solid var(--line);margin-top:22px;padding-top:20px}label{display:block;font-size:12px;color:#d6e5ee;margin:14px 0 6px}input,select,textarea{width:100%;min-width:0;border:1px solid #395466;background:#091923;color:var(--text);border-radius:9px;padding:11px;font:inherit}textarea{resize:vertical;min-height:156px}input:focus,select:focus,textarea:focus{outline:2px solid #74e4c680;outline-offset:2px}button{cursor:pointer;font:inherit;border:1px solid #456173;border-radius:9px;padding:9px 13px;background:#1a3445;color:var(--text)}button.primary{background:var(--accent);color:#09231e;border-color:var(--accent);font-weight:750}button.quiet{background:transparent;font-size:12px}button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:wait}.actions{justify-content:flex-start;margin-top:16px}.badge{display:inline-block;border:1px solid #396052;padding:4px 9px;border-radius:30px;color:var(--accent);font-size:11px;overflow-wrap:anywhere}.badge.warn{color:var(--warn);border-color:#80663f}.badge.error{color:var(--error);border-color:#7d4b50}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.statusbox{margin:18px 0 0;padding:12px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}.error{color:var(--error)}.statusbox:empty{display:none}
+main:has(#output[hidden]){max-width:900px}
+main:has(#output[hidden]) .layout{display:block}
 #runinfo{color:var(--muted);font-size:13px}
 #runinfo:empty{display:none}
 .mode{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;margin:0;padding:10px;border:1px solid #395466;border-radius:9px}
@@ -35,7 +32,7 @@ header .heading > div{flex:1 1 610px}
 .subtitle{font-size:clamp(19px,5.5vw,24px)}
 .subtitle span{display:block}
 .mark{width:32px;height:32px;margin-right:9px}
-.intro{font-size:15px}.stages li{padding-left:35px}
+.intro{font-size:15px}
 iframe{height:850px}}
 </style></head><body><main>
 <header>
@@ -87,36 +84,12 @@ iframe{height:850px}}
 <div class="actions"><button class="primary" id="submit" type="submit">Optimize design</button></div><div id="message" class="statusbox" role="status" aria-live="polite"></div>
 </form><section id="clarify" class="section" hidden><h3>Complete your inputs</h3><p class="help">Fill in the missing values below, or edit your requirements to resolve conflicting requirements.</p><form id="clarificationForm"><div id="questions"></div><button class="primary" type="submit">Add details and retry</button></form></section>
 </aside>
-<section class="card" id="output">
+<section class="card" id="output" hidden>
   <div class="resulthead">
-    <div><h2 id="outputTitle">Five stages</h2><div id="runinfo"></div></div>
+    <div><h2>Design results</h2><div id="runinfo"></div></div>
     <span id="badge" class="badge" role="status">Awaiting inputs</span>
   </div>
-  <div id="empty">
-    <ol class="stages" role="list">
-      <li>
-        <h3>Optimize the baseline design</h3>
-        <p>Select equipment and an hourly schedule to minimize annual cost under your constraints.</p>
-      </li>
-      <li>
-        <h3>Stress testing and multi-scenario optimization</h3>
-        <p>Compare the baseline with a design sized for seven weather, demand and price scenarios.</p>
-      </li>
-      <li>
-        <h3>Simulate equipment failures</h3>
-        <p>Track battery energy and unmet demand every minute during outages and equipment faults.</p>
-      </li>
-      <li>
-        <h3>Compare design alternatives</h3>
-        <p>Weigh annual cost against renewable energy use, training delays and service interruptions.</p>
-      </li>
-      <li>
-        <h3>Replan for higher demand</h3>
-        <p>Compare designs after a 20% increase in the workload growth factor.</p>
-      </li>
-    </ol>
-  </div>
-<div id="results" hidden><div id="metrics" class="metrics"></div><div class="reportactions"><button type="button" id="download">Download HTML report ↓</button><button type="button" id="openReport">Open full report ↗</button><button type="button" id="revise" class="quiet">Edit inputs</button></div>
+<div id="results"><div id="metrics" class="metrics"></div><div class="reportactions"><button type="button" id="download">Download HTML report ↓</button><button type="button" id="openReport">Open full report ↗</button><button type="button" id="revise" class="quiet">Edit inputs</button></div>
 <div class="tabs" role="tablist" aria-label="Design results"><button id="tab-overview" role="tab" aria-controls="view-overview" aria-selected="true" data-tab="overview">Design overview</button><button id="tab-validation" role="tab" aria-controls="view-validation" aria-selected="false" data-tab="validation">Stage results</button><button id="tab-report" role="tab" aria-controls="view-report" aria-selected="false" data-tab="report">Full HTML report</button><button id="tab-compare" role="tab" aria-controls="view-compare" aria-selected="false" data-tab="compare">Compare runs</button></div>
 <div id="view-overview" role="tabpanel" aria-labelledby="tab-overview"></div><div id="view-validation" role="tabpanel" aria-labelledby="tab-validation" hidden></div><div id="view-report" role="tabpanel" aria-labelledby="tab-report" hidden><iframe id="report" title="Complete AIDC design report" sandbox=""></iframe></div><div id="view-compare" role="tabpanel" aria-labelledby="tab-compare" hidden></div></div></section></div><footer>Download the HTML report to keep a copy of your results after you close this tab.</footer>
 </main><script>
@@ -175,7 +148,7 @@ function updateKeyStatus(){
 $('#apiKey').oninput=updateKeyStatus;
 fetch('/api/config').then(async r=>{if(!r.ok)throw Error();return r.json()}).then(c=>{const m=$('#model');m.replaceChildren(...c.models.map(v=>{const o=el('option',v.label);o.value=v.id;return o}));serverKeyStatus=c.serverKeyConfigured?'Server API configured':'Personal API key needed';updateKeyStatus();$('#accessField').hidden=!c.accessCodeRequired;if(!c.serverKeyConfigured){$('#personal').open=true;$('#apiKey').placeholder='Enter your key, or ask the owner to configure the server'}}).catch(()=>{serverKeyStatus='Service configuration unavailable';updateKeyStatus();$('#personal').open=true});
 function tab(id){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===id)));for(const k of ['overview','validation','report','compare'])$('#view-'+k).hidden=k!==id}document.querySelectorAll('[data-tab]').forEach(b=>{b.onclick=()=>tab(b.dataset.tab);b.onkeydown=e=>{if(!['ArrowRight','ArrowLeft'].includes(e.key))return;e.preventDefault();const buttons=[...document.querySelectorAll('[data-tab]')];buttons[(buttons.indexOf(b)+(e.key==='ArrowRight'?1:3))%4].focus()}});
-function render(data){runs.push(data);if(runs.length>2)runs.shift();const r=data.report,s=r.summary;$('#outputTitle').textContent='Design results';$('#results').hidden=false;$('#empty').hidden=true;$('#metrics').replaceChildren();[['Annual cost · USD/year',s.annual_cost_usd],['Investment · USD CAPEX',s.capex_usd],['Green electricity · %',(s.green_fraction||0)*100]].forEach(([label,value])=>{const m=el('div');m.className='metric';m.append(el('span',label),el('strong',num(value)));$('#metrics').append(m)});
+function render(data){runs.push(data);if(runs.length>2)runs.shift();const r=data.report,s=r.summary;$('#output').hidden=false;$('#metrics').replaceChildren();[['Annual cost · USD/year',s.annual_cost_usd],['Investment · USD CAPEX',s.capex_usd],['Green electricity · %',(s.green_fraction||0)*100]].forEach(([label,value])=>{const m=el('div');m.className='metric';m.append(el('span',label),el('strong',num(value)));$('#metrics').append(m)});
 const overview=$('#view-overview');overview.replaceChildren(el('h3','Baseline equipment'));overview.append(table(['Equipment','Quantity','Unit'],data.rows.filter(x=>x.category==='Design').map(x=>[x.item,x.value,x.unit])));overview.append(el('h3','Findings'));const ul=el('ul');r.recommendations.forEach(v=>ul.append(el('li',v)));overview.append(ul);let caution=el('p',data.caveat);caution.className='callout';overview.append(caution);
 $('#report').srcdoc=r.html;if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(new Blob([r.html],{type:'text/html;charset=utf-8'}));
 const val=$('#view-validation');val.replaceChildren(el('h3','Results by planning stage'));val.append(el('p','Review any findings before selecting a design.'));val.append(table(['Stage','Evaluation','Outcome','Details'],r.validation.map(v=>[v.stage,v.name,name(v.status),v.details])));

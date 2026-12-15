@@ -100,7 +100,9 @@ def build_report(context, manifest, study, pack, model):
     point = context.get('research', {}).get('point') or {}
     recommendations = []
     for row in study.get('stress', []):
-        if not row.get('verified'):
+        if row.get('name') == 'heat_wave' and row.get('status') == 'fixed_design_infeasible':
+            recommendations.append("Heat wave: The baseline design cannot meet all operating requirements when the outdoor temperature rises by 5°C.")
+        elif not row.get('verified'):
             recommendations.append(f"{label(row['name'])}: the installed baseline is {row.get('status')}. A scenario-specific redesign is {row.get('redesign', {}).get('status', 'not run')}.")
         upgrade = row.get('cooling_only_upgrade', {})
         if upgrade.get('sufficient_cooling_kw') is not None:

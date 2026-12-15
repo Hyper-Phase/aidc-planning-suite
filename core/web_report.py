@@ -108,7 +108,7 @@ def build_report(context, manifest, study, pack, model):
         if upgrade.get('sufficient_cooling_kw') is not None:
             recommendations.append(f"Heat-wave option: increase cooling from {text(upgrade.get('original_cooling_kw'))} to {text(upgrade['sufficient_cooling_kw'])} kW. This is a model threshold, not an engineering design margin.")
     if (baseline.get('worst_fault_unserved_kwh') or 0) > 0:
-        recommendations.append(f"Fault hardening is required before claiming continuity: worst simulated unserved energy is {text(baseline['worst_fault_unserved_kwh'])} kWh. The baseline minimizes annual cost and does not guarantee fault-free service.")
+        recommendations.append(f"Fault protection is required to ensure power supply continuity. The baseline design minimizes annual cost and does not guarantee uninterrupted operation. The worst-case simulated unserved energy is {text(baseline['worst_fault_unserved_kwh'])} kWh.")
     if not recommendations:
         recommendations.append('No findings to display.')
     record = {

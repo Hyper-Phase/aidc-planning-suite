@@ -119,9 +119,7 @@ def replan(boundary, facts, features, old_pack, backend="scipy", variant="v3.6")
             "old_design_on_new_input": summarize(old_recourse),
             "new_design_on_new_input": summarize(new),
             "old_design_before_change": summarize(old_pack),
-            "scope": "offline full reoptimization; old investment frozen for comparison",
-            "missing_decisions": ["client confirmation of actual demand and SLA",
-                                  "approved grid connection", "equipment quotes and failure records"]}
+            "scope": "offline full reoptimization; old investment frozen for comparison"}
 
 
 def evaluate(version, boundary, facts, features, base_pack, backend="scipy",

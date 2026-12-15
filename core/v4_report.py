@@ -93,7 +93,6 @@ def write(path, context, manifest, evaluation):
             lines += [f"- Annual cost: old {old['annual_cost_usd']:,.0f}; new {new['annual_cost_usd']:,.0f} USD.",
                       f"- Worst applicable fault unserved: old {old['worst_fault_unserved_kwh']:.2f}; new {new['worst_fault_unserved_kwh']:.2f} kWh.",
                       f"- Worst service-gap proxy: old {old['worst_service_gap_proxy_kwh']:.2f}; new {new['worst_service_gap_proxy_kwh']:.2f} kWh."]
-        lines += ["Client decisions still required: " + "; ".join(changed["missing_decisions"]) + "."]
     lines += ["", "## Complete structured record", "", "```json",
               json.dumps({"input_facts": context["facts"], "field_evidence": context["evidence"],
                           "source_manifest": manifest, "evaluation": evaluation},
